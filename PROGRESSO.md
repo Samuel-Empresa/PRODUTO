@@ -26,3 +26,9 @@ Nome temporário **PRODUTO**; candidato **Vitralia** por confirmar por Samuel (d
 2. Push para GitHub; pré-visualização Cloudflare Pages temporária.
 3. Captura de negócios reais (formulário/onboarding) e dashboard admin.
 4. Voz, mapas/distância real, cache necessidades→respostas em produção.
+
+## Atualização 2026-12-21 (MVP montado)
+- **Frontend Astro** (`apps/web/`): busca conversacional texto+voz (Web Speech pt-AO), cards Saber mais/WhatsApp/Localização, mini-site por negócio, MiniSearch + intenção (preço máximo, mais barato, perto de mim), dados de exemplo fictícios marcados, leitura Supabase REST se variáveis existirem. Build OK: 10 páginas, 116 KB; astro check 0 erros; 8 consultas de teste corretas (arroz 750 Kz primeiro; S20→A14 mais barato primeiro).
+- **Worker IA** (`apps/worker/`) + **módulo busca** (`packages/busca/`): intenção PT, ranking explicável, fallback OpenRouter→Groq→Kafox, proxy vetorial Upstash, cache, rate limit, CORS restrito, saneamento (NIF/contactos fora do prompt). Testes: busca 20/20, worker 15/15.
+- **GitHub**: push conseguido para `Samuel-Empresa/PRODUTO` main, commit `03ba236e566900827b4bce2bdbdcd92f56d86a74`.
+- Por provar: Supabase REST real no frontend (sem anon key configurada), voz em browser real, Worker contra serviços reais e deploy, rota/modelo Kafox, pré-visualização Cloudflare Pages. Dashboard admin Next.js fica para depois do MVP sólido.
