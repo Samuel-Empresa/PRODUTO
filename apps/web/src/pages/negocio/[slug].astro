@@ -20,7 +20,7 @@ interface Props { negocio: Negocio }
 const { negocio } = Astro.props;
 ---
 <Base titulo={`${negocio.nome} — ${negocio.bairro ?? negocio.cidade} | PRODUTO`} descricao={negocio.descricao}>
-  <a class="voltar" href="/">← Voltar à procura</a>
+  <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
   <div id="detalhe" data-slug={negocio.slug}>
     <Fragment set:html={detalheNegocio(negocio)} />
   </div>

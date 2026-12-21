@@ -38,7 +38,7 @@ export function cartaoResultado(r: Resultado): string {
     <p class="preco">${escapar(formatarKz(produto.precoKz))}${produto.unidade ? ` <small>/ ${escapar(produto.unidade)}</small>` : ''}</p>
     ${produto.descricao ? `<p class="descricao">${escapar(produto.descricao)}</p>` : ''}
     <div class="acoes">
-      <a class="acao-saber" href="/negocio/${encodeURIComponent(negocio.slug)}/">Saber mais</a>
+      <a class="acao-saber" href="${import.meta.env.BASE_URL}negocio/${encodeURIComponent(negocio.slug)}/">Saber mais</a>
       ${wa ? `<a class="acao-whatsapp" href="${wa}" target="_blank" rel="noopener">Conversar WhatsApp</a>` : '<span></span>'}
       <a class="acao-local" href="${linkLocalizacao(negocio)}" target="_blank" rel="noopener">Localização</a>
     </div>

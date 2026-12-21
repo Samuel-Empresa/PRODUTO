@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 ---
 <Base titulo="Negócio | PRODUTO">
-  <a class="voltar" href="/">← Voltar à procura</a>
+  <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
   <div id="detalhe"><main class="negocio-corpo"><p class="vazio">A carregar o negócio…</p></main></div>
   <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda</footer>
   <script>
@@ -16,7 +16,7 @@ import Base from '../../layouts/Base.astro';
       const negocio = negocios.find((n) => n.slug === slug);
       caixa.innerHTML = negocio
         ? detalheNegocio(negocio)
-        : `<main class="negocio-corpo"><p class="vazio">Não encontrámos esse negócio${slug ? ` (“${escapar(slug)}”)` : ''}. <a href="/">Voltar à procura</a></p></main>`;
+        : `<main class="negocio-corpo"><p class="vazio">Não encontrámos esse negócio${slug ? ` (“${escapar(slug)}”)` : ''}. <a href={import.meta.env.BASE_URL}>Voltar à procura</a></p></main>`;
       if (negocio) document.title = `${negocio.nome} | PRODUTO`;
     });
   </script>

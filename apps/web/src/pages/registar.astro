@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base titulo="Registar o meu negócio — PRODUTO">
+  <main class="negocio-corpo">
+    <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
+    <h1>Registar o meu negócio</h1>
+    <p>Grátis. Preenche os dados básicos e nós tratamos da montra digital.
+       Nesta pré-visualização o registo fica guardado neste telemóvel/computador.</p>
+    <form id="form-registo">
+      <label>Nome do negócio <input name="nome" required /></label>
+      <label>Categoria
+        <select name="categoria">
+          <option>Alimentar</option><option>Beleza</option>
+          <option>Telemóveis e electrónica</option><option>Roupa</option>
+          <option>Serviços</option><option>Outra</option>
+        </select>
+      </label>
+      <label>Bairro <input name="bairro" required placeholder="Ex.: Sapú 2" /></label>
+      <label>Município <input name="municipio" placeholder="Ex.: Kilamba Kiaxi" /></label>
+      <label>WhatsApp <input name="whatsapp" required inputmode="tel" placeholder="9XX XXX XXX" /></label>
+      <label>Horário <input name="horario" placeholder="Ex.: Seg–Sáb 08h–20h" /></label>
+      <label>Produto/serviço principal <input name="produto" placeholder="Ex.: Arroz branco 1 kg" /></label>
+      <label>Preço (Kz) <input name="preco" inputmode="numeric" placeholder="Ex.: 750" /></label>
+      <button type="submit">Guardar registo</button>
+      <p id="registo-ok" role="status"></p>
+    </form>
+  </main>
+  <script>
+    const form = document.getElementById('form-registo');
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const dados = Object.fromEntries(new FormData(form).entries());
+      const lista = JSON.parse(localStorage.getItem('produto-registos') || '[]');
+      lista.push({ ...dados, criadoEm: new Date().toISOString() });
+      localStorage.setItem('produto-registos', JSON.stringify(lista));
+      const ok = document.getElementById('registo-ok');
+      if (ok) ok.textContent = 'Registo guardado. Obrigado! Entraremos em contacto pelo WhatsApp.';
+      form.reset();
+    });
+  </script>
+  <style>
+    form { display: grid; gap: 0.9rem; max-width: 30rem; }
+    label { display: grid; gap: 0.3rem; font-weight: 600; }
+    input, select { padding: 0.7rem; border: 1px solid #ccc; border-radius: 0.6rem; font: inherit; }
+    button { padding: 0.8rem; border: 0; border-radius: 0.6rem; background: #0b6e4f; color: #fff; font: inherit; font-weight: 700; }
+  </style>
+</Base>

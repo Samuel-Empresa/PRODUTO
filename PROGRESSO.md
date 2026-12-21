@@ -32,3 +32,10 @@ Nome temporário **PRODUTO**; candidato **Vitralia** por confirmar por Samuel (d
 - **Worker IA** (`apps/worker/`) + **módulo busca** (`packages/busca/`): intenção PT, ranking explicável, fallback OpenRouter→Groq→Kafox, proxy vetorial Upstash, cache, rate limit, CORS restrito, saneamento (NIF/contactos fora do prompt). Testes: busca 20/20, worker 15/15.
 - **GitHub**: push conseguido para `Samuel-Empresa/PRODUTO` main, commit `03ba236e566900827b4bce2bdbdcd92f56d86a74`.
 - Por provar: Supabase REST real no frontend (sem anon key configurada), voz em browser real, Worker contra serviços reais e deploy, rota/modelo Kafox, pré-visualização Cloudflare Pages. Dashboard admin Next.js fica para depois do MVP sólido.
+
+## Atualização 2026-12-21 (pré-visualização visível)
+- **Link de pré-visualização temporário (testado HTTP 200)**: https://sskanfxoxfydddtexaxp.supabase.co/functions/v1/preview/ — Edge Function `preview` no Supabase a servir o build Astro (noindex). Páginas negócio e /registar/ testadas 200.
+- **Cloudflare bloqueado**: Pages e Workers devolvem 403 "email must be verified" — Samuel precisa verificar o e-mail da conta Cloudflare; depois migrar a pré-visualização para Pages.
+- **Supabase anon/publishable key**: `get_publishable_keys` via MCP devolve 403 (scope não concedido); frontend continua com dados de exemplo marcados até a chave ser obtida no painel Supabase (Settings → API) e configurada como PUBLIC_SUPABASE_ANON_KEY. Nunca service_role no browser.
+- **Worker IA**: não deployado (Cloudflare bloqueado + secrets do cofre não injetáveis); código e testes prontos em apps/worker.
+- Novo: página /registar/ (onboarding simples de negócio, guarda local nesta fase), base path configurável (PUBLIC_BASE_PATH), links relativos à base, meta noindex na pré-visualização.
