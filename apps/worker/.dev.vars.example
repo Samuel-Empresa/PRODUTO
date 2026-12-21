@@ -1,0 +1,8 @@
+# Copiar para .dev.vars (nunca commitar o .dev.vars) e preencher localmente.
+# Em produção usar `npx wrangler secret put <NOME>` em vez disto.
+OPENROUTER_API_KEY=
+GROQ_API_KEY=
+KAFOX_API_KEY=
+KAFOX_MODEL=
+UPSTASH_VECTOR_REST_URL=
+UPSTASH_VECTOR_REST_TOKEN=

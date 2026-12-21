@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base titulo="Negócio | PRODUTO">
+  <a class="voltar" href="/">← Voltar à procura</a>
+  <div id="detalhe"><main class="negocio-corpo"><p class="vazio">A carregar o negócio…</p></main></div>
+  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda</footer>
+  <script>
+    // Fallback para negócios ainda sem página gerada no build:
+    // /negocio/?slug=o-meu-negocio
+    import { carregarCatalogo } from '../../lib/catalogo';
+    import { detalheNegocio, escapar } from '../../lib/render';
+    const caixa = document.getElementById('detalhe')!;
+    const slug = new URLSearchParams(location.search).get('slug');
+    carregarCatalogo().then(({ negocios }) => {
+      const negocio = negocios.find((n) => n.slug === slug);
+      caixa.innerHTML = negocio
+        ? detalheNegocio(negocio)
+        : `<main class="negocio-corpo"><p class="vazio">Não encontrámos esse negócio${slug ? ` (“${escapar(slug)}”)` : ''}. <a href="/">Voltar à procura</a></p></main>`;
+      if (negocio) document.title = `${negocio.nome} | PRODUTO`;
+    });
+  </script>
+</Base>

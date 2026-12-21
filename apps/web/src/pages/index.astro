@@ -1,0 +1,210 @@
+---
+import Base from '../layouts/Base.astro';
+import { catalogoExemplo } from '../lib/catalogo';
+import { cartaoResultado } from '../lib/render';
+
+// Primeira pintura (sem JavaScript): feed com os dados de exemplo.
+// Depois o script troca pelos dados reais do Supabase, se configurado.
+const inicial = catalogoExemplo().negocios.flatMap((negocio) =>
+  negocio.produtos.slice(0, 1).map((produto) => ({ negocio, produto, distanciaKm: null })),
+);
+const exemplos = [
+  'loja perto de mim que vende arroz a 750Kz',
+  'barbearia mais barata',
+  'telemóvel semelhante ao S20 mais barato',
+  'pão',
+];
+---
+<Base titulo="PRODUTO — procura negócios locais em Luanda">
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="marca">PRODUTO <span class="selo">nome temporário · MVP</span></div>
+      <h1>O que procuras em Luanda?</h1>
+      <p class="lead">
+        Escreve ou fala como falas com uma pessoa. Nós mostramos negócios
+        locais com preço e contacto directo no WhatsApp.
+      </p>
+      <form class="cartao-busca" id="form-busca" role="search">
+        <label class="sr-only" for="campo-busca" style="position:absolute;left:-9999px">
+          Pesquisar por produto, serviço ou loja
+        </label>
+        <div class="linha-busca">
+          <input
+            id="campo-busca"
+            type="search"
+            name="q"
+            placeholder="Ex.: arroz a 750Kz, barbearia perto de mim…"
+            autocomplete="off"
+            enterkeyhint="search"
+          />
+          <button type="button" class="btn-icone btn-voz" id="btn-voz"
+            aria-label="Iniciar busca por voz" aria-pressed="false" title="Falar">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"></rect>
+              <path d="M5 10a7 7 0 0 0 14 0M12 19v3"></path>
+            </svg>
+          </button>
+          <button type="submit" class="btn-icone btn-procurar">Procurar</button>
+        </div>
+        <p class="estado-voz" id="estado-voz" aria-live="polite"></p>
+        <div class="exemplos" aria-label="Exemplos de pesquisa">
+          {exemplos.map((e) => <button type="button" data-exemplo={e}>{e}</button>)}
+        </div>
+      </form>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <div class="aviso-exemplo" id="aviso-fonte">
+      A mostrar <strong>dados fictícios de exemplo</strong> (negócios inventados)
+      para demonstrar o MVP. Quando houver negócios reais, aparecem aqui.
+    </div>
+    <p class="resumo" id="resumo" aria-live="polite">Negócios em destaque em Luanda</p>
+    <p class="resumo-detalhe" id="resumo-detalhe"></p>
+    <button type="button" class="btn-ouvir" id="btn-ouvir" hidden>Ouvir a resposta</button>
+    <section class="feed" id="feed" aria-label="Resultados">
+      {inicial.map((r) => <Fragment set:html={cartaoResultado(r)} />)}
+    </section>
+  </main>
+
+  <footer class="rodape">
+    PRODUTO é um nome temporário. Plataforma gratuita para quem procura e
+    para os negócios locais de Luanda. Os preços e a disponibilidade são
+    confirmados na conversa com cada negócio.
+  </footer>
+
+  <script>
+    import { carregarCatalogo, formatarKz } from '../lib/catalogo';
+    import { Buscador, extrairIntencao } from '../lib/busca';
+    import { cartaoResultado, escapar } from '../lib/render';
+    import type { Resultado } from '../lib/busca';
+
+    const campo = document.getElementById('campo-busca') as HTMLInputElement;
+    const feed = document.getElementById('feed')!;
+    const resumo = document.getElementById('resumo')!;
+    const detalhe = document.getElementById('resumo-detalhe')!;
+    const aviso = document.getElementById('aviso-fonte')!;
+    const btnOuvir = document.getElementById('btn-ouvir') as HTMLButtonElement;
+    const estadoVoz = document.getElementById('estado-voz')!;
+
+    let buscador: Buscador | null = null;
+    let posicao: { latitude: number; longitude: number } | null = null;
+    let ultimoResumo = '';
+
+    const pronto = carregarCatalogo().then((catalogo) => {
+      buscador = new Buscador(catalogo.negocios);
+      if (catalogo.fonte === 'supabase') {
+        aviso.hidden = true;
+      }
+      // Se a pessoa chegou com ?q= (partilha de link), pesquisa já.
+      const q = new URLSearchParams(location.search).get('q');
+      if (q) { campo.value = q; void pesquisar(); }
+    });
+
+    function fraseResumo(consulta: string, resultados: Resultado[], relaxou: boolean, precoMax: number | null): string {
+      if (!consulta) return 'Negócios em destaque em Luanda';
+      if (!resultados.length) {
+        return `Não encontrámos nada para “${consulta}” ainda. Tenta outra palavra, por exemplo “arroz”, “barbearia” ou “telemóvel”.`;
+      }
+      const primeiro = resultados[0];
+      const base = resultados.length === 1
+        ? `Encontrámos 1 opção: ${primeiro.produto.nome} na ${primeiro.negocio.nome}, por ${formatarKz(primeiro.produto.precoKz)}.`
+        : `Encontrámos ${resultados.length} opções. A primeira é ${primeiro.produto.nome} na ${primeiro.negocio.nome}, por ${formatarKz(primeiro.produto.precoKz)}.`;
+      return relaxou && precoMax
+        ? `${base} Nada dentro de ${formatarKz(precoMax)}, por isso mostramos os preços mais próximos.`
+        : base;
+    }
+
+    async function pedirPosicao(): Promise<void> {
+      if (posicao || !('geolocation' in navigator)) return;
+      estadoVoz.textContent = 'A pedir a tua localização para ordenar por distância…';
+      posicao = await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+          () => resolve(null),
+          { timeout: 8000, maximumAge: 300000 },
+        );
+      });
+      estadoVoz.textContent = posicao
+        ? ''
+        : 'Sem localização: a mostrar resultados de toda Luanda. Podes dizer o bairro, por exemplo “barbearia em Viana”.';
+    }
+
+    async function pesquisar(): Promise<void> {
+      await pronto;
+      if (!buscador) return;
+      const consulta = campo.value.trim();
+      const intencao = extrairIntencao(consulta);
+      if (intencao.pertoDeMim) await pedirPosicao();
+      const { resultados, relaxouPreco } = buscador.buscar(intencao, posicao);
+      ultimoResumo = fraseResumo(consulta, resultados, relaxouPreco, intencao.precoMaxKz);
+      resumo.textContent = ultimoResumo;
+      const filtros = [
+        intencao.precoMaxKz ? `até ${formatarKz(intencao.precoMaxKz)}` : '',
+        intencao.maisBarato ? 'ordenado do mais barato' : '',
+        intencao.pertoDeMim && posicao ? 'ordenado por distância' : '',
+      ].filter(Boolean);
+      detalhe.textContent = consulta && filtros.length ? `Filtro: ${filtros.join(' · ')}` : '';
+      btnOuvir.hidden = !consulta || !('speechSynthesis' in window);
+      feed.innerHTML = resultados.length
+        ? resultados.map(cartaoResultado).join('')
+        : `<div class="vazio"><strong>Sem resultados.</strong><br/>${escapar(ultimoResumo)}</div>`;
+      const url = consulta ? `?q=${encodeURIComponent(consulta)}` : location.pathname;
+      history.replaceState(null, '', url);
+    }
+
+    document.getElementById('form-busca')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      void pesquisar();
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-exemplo]').forEach((b) => {
+      b.addEventListener('click', () => { campo.value = b.dataset.exemplo ?? ''; void pesquisar(); });
+    });
+
+    // Ouvir a resposta (síntese de voz do browser, sem custo).
+    btnOuvir.addEventListener('click', () => {
+      if (!ultimoResumo || !('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const fala = new SpeechSynthesisUtterance(ultimoResumo);
+      fala.lang = 'pt-PT';
+      speechSynthesis.speak(fala);
+    });
+
+    // Busca por voz (Web Speech API). Se o browser não suportar, o botão
+    // fica desactivado e a escrita continua a funcionar.
+    const btnVoz = document.getElementById('btn-voz') as HTMLButtonElement;
+    const Reconhecimento =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!Reconhecimento) {
+      btnVoz.disabled = true;
+      btnVoz.title = 'Busca por voz não suportada neste browser';
+      estadoVoz.textContent = 'Neste browser a busca por voz não está disponível. Escreve o que procuras.';
+    } else {
+      let aOuvir = false;
+      btnVoz.addEventListener('click', () => {
+        if (aOuvir) return;
+        const rec = new Reconhecimento();
+        rec.lang = 'pt-AO';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        aOuvir = true;
+        btnVoz.setAttribute('aria-pressed', 'true');
+        estadoVoz.textContent = 'A ouvir… diz o que procuras.';
+        rec.onresult = (ev: any) => {
+          const texto = Array.from(ev.results).map((r: any) => r[0].transcript).join('');
+          campo.value = texto;
+          if (ev.results[ev.results.length - 1].isFinal) void pesquisar();
+        };
+        rec.onerror = () => {
+          estadoVoz.textContent = 'Não consegui ouvir. Tenta outra vez ou escreve o que procuras.';
+        };
+        rec.onend = () => {
+          aOuvir = false;
+          btnVoz.setAttribute('aria-pressed', 'false');
+          if (estadoVoz.textContent.startsWith('A ouvir')) estadoVoz.textContent = '';
+        };
+        try { rec.start(); } catch { aOuvir = false; btnVoz.setAttribute('aria-pressed', 'false'); }
+      });
+    }
+  </script>
+</Base>

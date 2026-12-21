@@ -1,0 +1,523 @@
+{
+  "_aviso": "DADOS FICTÍCIOS DE EXEMPLO — negócios, preços, contactos e localizações inventados só para demonstrar o MVP. Não são negócios reais. Substituir por dados reais do Supabase.",
+  "fonte": "exemplo-ficticio",
+  "negocios": [
+    {
+      "bairro": "Sapú 2",
+      "categoria": "Alimentar",
+      "cidade": "Luanda",
+      "descricao": "Produtos alimentares do dia a dia para a família. Exemplo fictício.",
+      "endereco": "Rua de Exemplo, Sapú 2 (fictício)",
+      "horario": "Seg a Sáb, 07h–20h",
+      "id": "ex-mercearia-sapu",
+      "latitude": -8.914,
+      "longitude": 13.312,
+      "municipio": "Kilamba Kiaxi",
+      "nome": "Mercearia Exemplo do Sapú",
+      "produtos": [
+        {
+          "descricao": "Arroz branco solto em pacote de 1 kg.",
+          "id": "ex-arroz-1kg",
+          "nome": "Arroz branco 1 kg",
+          "precoKz": 750,
+          "tags": [
+            "arroz",
+            "alimentar"
+          ],
+          "tipo": "produto",
+          "unidade": "pacote de 1 kg"
+        },
+        {
+          "descricao": "Saco familiar de arroz branco.",
+          "id": "ex-arroz-5kg",
+          "nome": "Arroz branco 5 kg",
+          "precoKz": 3400,
+          "tags": [
+            "arroz",
+            "alimentar"
+          ],
+          "tipo": "produto",
+          "unidade": "saco de 5 kg"
+        },
+        {
+          "descricao": "Óleo vegetal para cozinhar.",
+          "id": "ex-oleo-1l",
+          "nome": "Óleo alimentar 1 L",
+          "precoKz": 1250,
+          "tags": [
+            "oleo",
+            "alimentar"
+          ],
+          "tipo": "produto",
+          "unidade": "garrafa de 1 L"
+        },
+        {
+          "descricao": "Açúcar branco refinado.",
+          "id": "ex-acucar-1kg",
+          "nome": "Açúcar branco 1 kg",
+          "precoKz": 900,
+          "tags": [
+            "acucar",
+            "alimentar"
+          ],
+          "tipo": "produto",
+          "unidade": "pacote de 1 kg"
+        },
+        {
+          "descricao": "Feijão manteiga seco.",
+          "id": "ex-feijao-1kg",
+          "nome": "Feijão manteiga 1 kg",
+          "precoKz": 1600,
+          "tags": [
+            "feijao",
+            "alimentar"
+          ],
+          "tipo": "produto",
+          "unidade": "pacote de 1 kg"
+        }
+      ],
+      "slug": "mercearia-exemplo-sapu",
+      "tags": [
+        "mercearia",
+        "alimentar",
+        "comida",
+        "arroz",
+        "oleo",
+        "acucar"
+      ],
+      "whatsapp": "244900000001"
+    },
+    {
+      "bairro": "Cazenga",
+      "categoria": "Alimentar",
+      "cidade": "Luanda",
+      "descricao": "Cantina de bairro com produtos básicos. Exemplo fictício.",
+      "endereco": "Rua de Exemplo, Cazenga (fictício)",
+      "horario": "Todos os dias, 06h–21h",
+      "id": "ex-cantina-cazenga",
+      "latitude": -8.831,
+      "longitude": 13.278,
+      "municipio": "Cazenga",
+      "nome": "Cantina Exemplo do Cazenga",
+      "produtos": [
+        {
+          "descricao": "Arroz branco em pacote de 1 kg.",
+          "id": "ex2-arroz-1kg",
+          "nome": "Arroz branco 1 kg",
+          "precoKz": 700,
+          "tags": [
+            "arroz",
+            "alimentar"
+          ],
+          "tipo": "produto",
+          "unidade": "pacote de 1 kg"
+        },
+        {
+          "descricao": "Esparguete seco.",
+          "id": "ex2-massa",
+          "nome": "Massa esparguete 500 g",
+          "precoKz": 650,
+          "tags": [
+            "massa",
+            "esparguete",
+            "alimentar"
+          ],
+          "tipo": "produto",
+          "unidade": "pacote de 500 g"
+        },
+        {
+          "descricao": "Leite em pó instantâneo.",
+          "id": "ex2-leite",
+          "nome": "Leite em pó 400 g",
+          "precoKz": 2100,
+          "tags": [
+            "leite",
+            "alimentar"
+          ],
+          "tipo": "produto",
+          "unidade": "lata de 400 g"
+        }
+      ],
+      "slug": "cantina-exemplo-cazenga",
+      "tags": [
+        "cantina",
+        "alimentar",
+        "arroz",
+        "massa",
+        "leite"
+      ],
+      "whatsapp": "244900000002"
+    },
+    {
+      "bairro": "Viana",
+      "categoria": "Beleza e cuidados",
+      "cidade": "Luanda",
+      "descricao": "Cortes e barba, sem marcação. Exemplo fictício.",
+      "endereco": "Rua de Exemplo, Viana (fictício)",
+      "horario": "Seg a Sáb, 08h–20h; Dom, 09h–14h",
+      "id": "ex-barbearia-viana",
+      "latitude": -8.903,
+      "longitude": 13.373,
+      "municipio": "Viana",
+      "nome": "Barbearia Exemplo de Viana",
+      "produtos": [
+        {
+          "descricao": "Corte à escolha do cliente, com acabamento.",
+          "id": "ex-corte",
+          "nome": "Corte de cabelo",
+          "precoKz": 1500,
+          "tags": [
+            "barbearia",
+            "corte",
+            "cabelo"
+          ],
+          "tipo": "servico",
+          "unidade": "por corte"
+        },
+        {
+          "descricao": "Corte de cabelo e desenho da barba.",
+          "id": "ex-corte-barba",
+          "nome": "Corte + barba",
+          "precoKz": 2500,
+          "tags": [
+            "barbearia",
+            "corte",
+            "barba"
+          ],
+          "tipo": "servico",
+          "unidade": "por serviço"
+        },
+        {
+          "descricao": "Corte para crianças até aos 12 anos.",
+          "id": "ex-corte-crianca",
+          "nome": "Corte criança",
+          "precoKz": 1000,
+          "tags": [
+            "barbearia",
+            "corte",
+            "crianca"
+          ],
+          "tipo": "servico",
+          "unidade": "por corte"
+        }
+      ],
+      "slug": "barbearia-exemplo-viana",
+      "tags": [
+        "barbearia",
+        "corte",
+        "cabelo",
+        "barba",
+        "barbeiro"
+      ],
+      "whatsapp": "244900000003"
+    },
+    {
+      "bairro": "Maianga",
+      "categoria": "Beleza e cuidados",
+      "cidade": "Luanda",
+      "descricao": "Barbearia no centro, cortes clássicos e modernos. Exemplo fictício.",
+      "endereco": "Rua de Exemplo, Maianga (fictício)",
+      "horario": "Seg a Sáb, 08h–19h",
+      "id": "ex-barbearia-maianga",
+      "latitude": -8.828,
+      "longitude": 13.245,
+      "municipio": "Luanda",
+      "nome": "Barbearia Exemplo da Maianga",
+      "produtos": [
+        {
+          "descricao": "Corte com lavagem incluída.",
+          "id": "ex4-corte",
+          "nome": "Corte de cabelo",
+          "precoKz": 3000,
+          "tags": [
+            "barbearia",
+            "corte",
+            "cabelo"
+          ],
+          "tipo": "servico",
+          "unidade": "por corte"
+        },
+        {
+          "descricao": "Desenho e aparo da barba.",
+          "id": "ex4-barba",
+          "nome": "Barba desenhada",
+          "precoKz": 2000,
+          "tags": [
+            "barbearia",
+            "barba"
+          ],
+          "tipo": "servico",
+          "unidade": "por serviço"
+        }
+      ],
+      "slug": "barbearia-exemplo-maianga",
+      "tags": [
+        "barbearia",
+        "corte",
+        "cabelo",
+        "barba",
+        "barbeiro"
+      ],
+      "whatsapp": "244900000004"
+    },
+    {
+      "bairro": "Ingombota",
+      "categoria": "Telemóveis e electrónica",
+      "cidade": "Luanda",
+      "descricao": "Telemóveis novos e usados com garantia da loja. Exemplo fictício.",
+      "endereco": "Rua de Exemplo, Ingombota (fictício)",
+      "horario": "Seg a Sáb, 08h30–18h",
+      "id": "ex-telemoveis-ingombota",
+      "latitude": -8.814,
+      "longitude": 13.234,
+      "municipio": "Luanda",
+      "nome": "Telemóveis Exemplo da Ingombota",
+      "produtos": [
+        {
+          "descricao": "Galaxy S20 usado, em bom estado, com garantia da loja de 30 dias (exemplo).",
+          "id": "ex-s20",
+          "nome": "Samsung Galaxy S20 128 GB (usado)",
+          "precoKz": 165000,
+          "tags": [
+            "telemovel",
+            "celular",
+            "samsung",
+            "galaxy",
+            "s20",
+            "smartphone"
+          ],
+          "tipo": "produto",
+          "unidade": "unidade"
+        },
+        {
+          "descricao": "Galaxy A54 novo, selado. Alternativa mais recente ao S20.",
+          "id": "ex-a54",
+          "nome": "Samsung Galaxy A54 128 GB (novo)",
+          "precoKz": 245000,
+          "tags": [
+            "telemovel",
+            "celular",
+            "samsung",
+            "galaxy",
+            "a54",
+            "smartphone",
+            "semelhante s20"
+          ],
+          "tipo": "produto",
+          "unidade": "unidade"
+        },
+        {
+          "descricao": "Opção mais barata para quem quer um Samsung simples.",
+          "id": "ex-a14",
+          "nome": "Samsung Galaxy A14 64 GB (novo)",
+          "precoKz": 98000,
+          "tags": [
+            "telemovel",
+            "celular",
+            "samsung",
+            "galaxy",
+            "a14",
+            "smartphone",
+            "barato",
+            "semelhante s20"
+          ],
+          "tipo": "produto",
+          "unidade": "unidade"
+        },
+        {
+          "descricao": "Substituição do ecrã com peça compatível (exemplo).",
+          "id": "ex-ecra-s20",
+          "nome": "Troca de ecrã Galaxy S20",
+          "precoKz": 45000,
+          "tags": [
+            "reparacao",
+            "ecra",
+            "s20",
+            "conserto"
+          ],
+          "tipo": "servico",
+          "unidade": "por reparação"
+        }
+      ],
+      "slug": "telemoveis-exemplo-ingombota",
+      "tags": [
+        "telemovel",
+        "celular",
+        "telefone",
+        "smartphone",
+        "samsung",
+        "galaxy"
+      ],
+      "whatsapp": "244900000005"
+    },
+    {
+      "bairro": "Talatona",
+      "categoria": "Telemóveis e electrónica",
+      "cidade": "Luanda",
+      "descricao": "Smartphones e acessórios. Exemplo fictício.",
+      "endereco": "Rua de Exemplo, Talatona (fictício)",
+      "horario": "Seg a Sáb, 09h–19h",
+      "id": "ex-telemoveis-talatona",
+      "latitude": -8.92,
+      "longitude": 13.185,
+      "municipio": "Belas",
+      "nome": "Telemóveis Exemplo do Talatona",
+      "produtos": [
+        {
+          "descricao": "Versão FE do S20, usada, mais barata que o S20 normal (exemplo).",
+          "id": "ex6-s20fe",
+          "nome": "Samsung Galaxy S20 FE 128 GB (usado)",
+          "precoKz": 145000,
+          "tags": [
+            "telemovel",
+            "celular",
+            "samsung",
+            "galaxy",
+            "s20",
+            "s20 fe",
+            "smartphone",
+            "semelhante s20"
+          ],
+          "tipo": "produto",
+          "unidade": "unidade"
+        },
+        {
+          "descricao": "Redmi Note novo, boa câmara e bateria.",
+          "id": "ex6-redmi",
+          "nome": "Xiaomi Redmi Note 12 128 GB (novo)",
+          "precoKz": 155000,
+          "tags": [
+            "telemovel",
+            "celular",
+            "xiaomi",
+            "redmi",
+            "smartphone"
+          ],
+          "tipo": "produto",
+          "unidade": "unidade"
+        },
+        {
+          "descricao": "Capa de silicone e película para vários modelos.",
+          "id": "ex6-capa",
+          "nome": "Capa + película de vidro",
+          "precoKz": 3500,
+          "tags": [
+            "acessorio",
+            "capa",
+            "pelicula",
+            "telemovel"
+          ],
+          "tipo": "produto",
+          "unidade": "conjunto"
+        }
+      ],
+      "slug": "telemoveis-exemplo-talatona",
+      "tags": [
+        "telemovel",
+        "celular",
+        "telefone",
+        "smartphone",
+        "iphone",
+        "xiaomi"
+      ],
+      "whatsapp": "244900000006"
+    },
+    {
+      "bairro": "Sambizanga",
+      "categoria": "Alimentar",
+      "cidade": "Luanda",
+      "descricao": "Pão quente de manhã e à tarde. Exemplo fictício.",
+      "endereco": "Rua de Exemplo, Sambizanga (fictício)",
+      "horario": "Todos os dias, 05h30–20h",
+      "id": "ex-padaria-sambizanga",
+      "latitude": -8.799,
+      "longitude": 13.264,
+      "municipio": "Sambizanga",
+      "nome": "Padaria Exemplo do Sambizanga",
+      "produtos": [
+        {
+          "descricao": "Pão fresco do dia.",
+          "id": "ex-pao",
+          "nome": "Pão de massa grossa (unidade)",
+          "precoKz": 100,
+          "tags": [
+            "pao",
+            "padaria"
+          ],
+          "tipo": "produto",
+          "unidade": "unidade"
+        },
+        {
+          "descricao": "Bolo simples para encomenda.",
+          "id": "ex-bolo",
+          "nome": "Bolo simples (inteiro)",
+          "precoKz": 6000,
+          "tags": [
+            "bolo",
+            "padaria"
+          ],
+          "tipo": "produto",
+          "unidade": "bolo inteiro"
+        }
+      ],
+      "slug": "padaria-exemplo-sambizanga",
+      "tags": [
+        "padaria",
+        "pao",
+        "bolo",
+        "alimentar"
+      ],
+      "whatsapp": "244900000007"
+    },
+    {
+      "bairro": "Rangel",
+      "categoria": "Moda",
+      "cidade": "Luanda",
+      "descricao": "Roupa e sapatilhas para o dia a dia. Exemplo fictício.",
+      "endereco": "Rua de Exemplo, Rangel (fictício)",
+      "horario": "Seg a Sáb, 08h–18h30",
+      "id": "ex-roupa-rangel",
+      "latitude": -8.822,
+      "longitude": 13.262,
+      "municipio": "Luanda",
+      "nome": "Roupa e Calçado Exemplo do Rangel",
+      "produtos": [
+        {
+          "descricao": "Sapatilhas confortáveis, vários tamanhos.",
+          "id": "ex-tenis",
+          "nome": "Sapatilhas desportivas (par)",
+          "precoKz": 18000,
+          "tags": [
+            "sapatilhas",
+            "tenis",
+            "calcado"
+          ],
+          "tipo": "produto",
+          "unidade": "par"
+        },
+        {
+          "descricao": "T-shirt de algodão, várias cores.",
+          "id": "ex-tshirt",
+          "nome": "T-shirt básica",
+          "precoKz": 4500,
+          "tags": [
+            "roupa",
+            "tshirt",
+            "camisola"
+          ],
+          "tipo": "produto",
+          "unidade": "unidade"
+        }
+      ],
+      "slug": "roupa-exemplo-rangel",
+      "tags": [
+        "roupa",
+        "calcado",
+        "sapatilhas",
+        "tenis",
+        "moda"
+      ],
+      "whatsapp": "244900000008"
+    }
+  ]
+}

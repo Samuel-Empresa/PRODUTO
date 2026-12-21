@@ -1,0 +1,124 @@
+# Worker proxy de IA (MVP)
+
+Cloudflare Worker em JavaScript puro, sem dependências de runtime. É a única
+peça que fala com OpenRouter/Groq/Kafox e com o Upstash Vector: as chaves
+vivem em secrets do Worker e **nunca chegam ao browser**
+(`seguranca_plataforma.md` §1.3).
+
+A lógica pura de intenção/ranking vive em `../../packages/busca` e é importada
+daqui — o frontend pode usar o mesmo módulo para pré-ordenar resultados do
+Minisearch antes de chamar este Worker.
+
+## Endpoints
+
+### `GET /api/saude`
+Estado do serviço e do que está configurado (booleanos, nunca valores):
+```json
+{ "ok": true, "servico": "catalogo-worker", "versao": "0.1.0",
+  "configurado": { "openrouter": true, "groq": false, "kafox": false, "upstashVector": true } }
+```
+
+### `POST /api/busca-ia`
+Recebe a pergunta e os candidatos já encontrados (Minisearch/Supabase/vetorial),
+extrai a intenção, ordena e pede à IA um resumo curto sobre os resultados.
+
+Pedido:
+```json
+{
+  "pergunta": "loja perto de mim que vende arroz a 750KZ",
+  "candidatos": [
+    { "id": "p1", "nome": "Arroz branco 5kg", "negocio": "Loja do Bairro",
+      "preco_kz": 780, "distancia_km": 0.4, "stock": 3 }
+  ],
+  "localizacao": { "lat": -8.944, "lng": 13.28 },
+  "limite": 10
+}
+```
+`localizacao` é opcional (só com consentimento GPS; sem ela usa-se
+`distancia_km` dos candidatos, se vier). Campos extra dos candidatos
+(NIF, WhatsApp, telefone…) são ignorados: não vão para o prompt nem são
+ecoados — o frontend já os tem.
+
+Resposta:
+```json
+{
+  "ok": true,
+  "pergunta": "loja perto de mim que vende arroz a 750KZ",
+  "intencao": { "termos": ["arroz"], "precoAlvoKz": 750, "precoMaxKz": null,
+                "querPerto": true, "querMaisBarato": false, "quantidade": null,
+                "ordenacao": "distancia" },
+  "resultados": [
+    { "id": "p1", "nome": "Arroz branco 5kg", "negocio": "Loja do Bairro",
+      "preco_kz": 780, "distancia_km": 0.4, "stock": 3,
+      "pontuacao": 82.1, "motivos": ["perto dos 750 KZ que pediste", "a 400 m de ti"] }
+  ],
+  "resumo": "…", "sugestoes": ["Mostrar só o mais barato"],
+  "fonte": "ia", "provedor": "openrouter", "modelo": "…:free"
+}
+```
+Fallback de IA: **OpenRouter → Groq → Kafox** (timeout 12 s por provedor;
+429/5xx/401/resposta vazia passam ao seguinte). Se nenhum responder — ou não
+houver chave, ou não houver candidatos — `fonte` passa a `"local"` e o resumo
+é determinístico (`resumoLocal` do pacote de busca). A pessoa recebe sempre
+resposta útil, nunca um erro seco por causa da IA.
+
+### `POST /api/vetorial`
+Proxy do Upstash Vector. Com texto usa `/query-data` (índice com modelo de
+embeddings, ex.: BGE_M3); com vetor usa `/query`.
+```json
+{ "texto": "arroz barato perto do Kilamba", "topK": 10, "filtro": "categoria = 'alimentacao'" }
+```
+Resposta: `{ "ok": true, "resultados": [{ "id", "score", "metadata", "data" }] }`
+(o vetor de cada item não é devolvido). Sem configuração: `503` com mensagem
+simples em português.
+
+### Erros
+Sempre `{ "ok": false, "erro": { "codigo": "…", "mensagem": "…" } }`, em
+português simples, sem detalhes internos.
+
+## Configuração
+
+Segredos (produção): `npx wrangler secret put <NOME>` para
+`OPENROUTER_API_KEY`, `GROQ_API_KEY`, `KAFOX_API_KEY`,
+`UPSTASH_VECTOR_REST_URL`, `UPSTASH_VECTOR_REST_TOKEN`.
+Local: copiar `.dev.vars.example` para `.dev.vars` (está no `.gitignore`).
+
+Variáveis não secretas em `wrangler.toml` `[vars]`:
+`ALLOWED_ORIGINS` (CORS; defeito só `localhost:4321` — pôr o domínio real do
+Pages antes de lançar), `RATE_LIMIT_POR_MINUTO` (defeito 100, como em
+`seguranca_plataforma.md`), `CACHE_TTL_SEGUNDOS` (300),
+`CACHE_VETORIAL_TTL_SEGUNDOS` (60), `OPENROUTER_MODEL`, `GROQ_MODEL`,
+`KAFOX_MODEL` + `KAFOX_BASE_URL` (o Kafox só entra no fallback com
+`KAFOX_MODEL` definido: a rota/modelo exactos não estão confirmados na
+documentação local; defeito da base é `https://api.kafox.dev/v1`).
+
+## Segurança e limites conhecidos
+
+- CORS restrito à lista configurada; origem fora da lista → `403`.
+- Rate limit por IP em memória do isolate (janela de 1 min) → `429` +
+  `Retry-After`. **Limitação:** cada isolate tem a sua contagem; em produção
+  juntar uma regra de Rate Limiting/WAF da Cloudflare à frente do Worker.
+- Validação no servidor: JSON ≤ 64 KB, pergunta 2–300 caracteres, ≤ 50
+  candidatos, números/coordenadas dentro de limites, campos saneados por
+  lista branca.
+- Prompt: pergunta e candidatos são dados não confiáveis, vão delimitados e
+  a instrução do sistema manda ignorar ordens dentro deles e não inventar
+  preços/lojas. Ainda assim, tratar o resumo da IA como texto para mostrar,
+  nunca como dados para executar.
+- Cache (Cache API): só respostas boas; a chave inclui pergunta + preço/stock/
+  distância dos resultados, por isso mudanças de preço invalidam naturalmente.
+  Cabeçalho `x-cache: HIT|MISS` para depurar.
+- Logs: só evento + provedor/estado/rota. Sem chaves, sem pergunta, sem IP.
+- Sem autenticação neste MVP (busca pública anónima, como definido); o rate
+  limit + CORS são a barreira. Se surgirem funções pagas/IA premium, exigem
+  auth antes deste Worker.
+
+## Testes e desenvolvimento
+
+```bash
+npm test          # node --test, sem rede nem chaves (fetch/cache falsos)
+npm run dev       # npx wrangler dev (precisa de .dev.vars para IA real)
+```
+
+Deploy **não** foi feito nesta entrega. Quando for altura:
+`npx wrangler deploy` depois de definir secrets e `ALLOWED_ORIGINS`.

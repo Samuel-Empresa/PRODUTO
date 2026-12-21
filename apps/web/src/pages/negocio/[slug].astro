@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+import { carregarCatalogo } from '../../lib/catalogo';
+import { detalheNegocio } from '../../lib/render';
+import type { Negocio } from '../../lib/tipos';
+
+// Mini-site de cada negócio, gerado no build.
+// Sem variáveis Supabase: gera as páginas dos negócios fictícios de exemplo.
+// Com PUBLIC_SUPABASE_* no build: gera as páginas dos negócios reais.
+// (Negócios criados depois do build aparecem na busca; a página deles
+//  passa a existir no próximo build — ou usa /negocio/?slug=... já.)
+export async function getStaticPaths() {
+  const { negocios } = await carregarCatalogo();
+  return negocios.map((negocio) => ({
+    params: { slug: negocio.slug },
+    props: { negocio },
+  }));
+}
+interface Props { negocio: Negocio }
+const { negocio } = Astro.props;
+---
+<Base titulo={`${negocio.nome} — ${negocio.bairro ?? negocio.cidade} | PRODUTO`} descricao={negocio.descricao}>
+  <a class="voltar" href="/">← Voltar à procura</a>
+  <div id="detalhe" data-slug={negocio.slug}>
+    <Fragment set:html={detalheNegocio(negocio)} />
+  </div>
+  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda</footer>
+  <script>
+    // Se houver Supabase configurado, actualiza preços/info sem rebuild.
+    import { carregarCatalogo } from '../../lib/catalogo';
+    import { detalheNegocio } from '../../lib/render';
+    const caixa = document.getElementById('detalhe')!;
+    const slug = caixa.dataset.slug;
+    carregarCatalogo().then(({ negocios, fonte }) => {
+      if (fonte !== 'supabase') return;
+      const fresco = negocios.find((n) => n.slug === slug);
+      if (fresco) caixa.innerHTML = detalheNegocio(fresco);
+    });
+  </script>
+</Base>

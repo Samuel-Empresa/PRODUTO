@@ -1,0 +1,13 @@
+{
+  "description": "Lógica pura de busca conversacional: extração de intenção (PT) e ranking preço/distância/stock. Sem dependências; corre no browser, no Worker e em Node.",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "name": "@produto/busca",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

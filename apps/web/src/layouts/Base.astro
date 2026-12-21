@@ -1,0 +1,19 @@
+---
+import '../styles/global.css';
+interface Props { titulo: string; descricao?: string }
+const { titulo, descricao = 'Procura produtos e serviços de negócios locais em Luanda, por texto ou por voz, e conversa no WhatsApp.' } = Astro.props;
+---
+<!doctype html>
+<html lang="pt-AO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={descricao} />
+    <meta name="theme-color" content="#0b6e4f" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{titulo}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

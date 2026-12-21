@@ -1,0 +1,27 @@
+# Worker proxy de IA — catálogo conversacional (MVP)
+# Sem deploy automático: ver README.md. Nenhuma chave vive neste ficheiro.
+name = "catalogo-worker"
+main = "src/index.js"
+compatibility_date = "2025-04-01"
+workers_dev = true
+
+# Variáveis NÃO secretas. Ajustar ALLOWED_ORIGINS para o domínio real do
+# frontend (Cloudflare Pages) antes de lançar; sem ela só localhost:4321 passa.
+[vars]
+ALLOWED_ORIGINS = "http://localhost:4321,http://127.0.0.1:4321"
+RATE_LIMIT_POR_MINUTO = "100"
+CACHE_TTL_SEGUNDOS = "300"
+CACHE_VETORIAL_TTL_SEGUNDOS = "60"
+# Modelos gratuitos configuráveis (trocar sem mexer no código):
+OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
+GROQ_MODEL = "llama-3.3-70b-versatile"
+# KAFOX_MODEL = ""            # definir para o Kafox entrar no fallback
+# KAFOX_BASE_URL = "https://api.kafox.dev/v1"
+
+# Segredos (nunca aqui, nunca no git) — definir com:
+#   npx wrangler secret put OPENROUTER_API_KEY
+#   npx wrangler secret put GROQ_API_KEY
+#   npx wrangler secret put KAFOX_API_KEY
+#   npx wrangler secret put UPSTASH_VECTOR_REST_URL
+#   npx wrangler secret put UPSTASH_VECTOR_REST_TOKEN
+# Em desenvolvimento local: copiar .dev.vars.example para .dev.vars.
