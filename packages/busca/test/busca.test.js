@@ -69,7 +69,7 @@ test("intenção: mais barato (exemplo S20)", () => {
 test("intenção: quantidade e unidade", () => {
   const a = extrairIntencao("quero 2 sacos de arroz");
   assert.equal(a.quantidade, 2);
-  assert.equal(a.unidade, "sacos");
+  assert.equal(a.unidade, "saco"); // unidade canónica singular
   assert.deepEqual(a.termos, ["arroz"]);
 
   const b = extrairIntencao("5 kg de açúcar até 6 mil");

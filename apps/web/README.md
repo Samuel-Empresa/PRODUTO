@@ -12,6 +12,8 @@ npm install
 npm run dev      # desenvolvimento
 npm run build    # gera dist/ (site estático)
 npm run preview  # pré-visualizar o build
+npm test         # busca + voz (node --test, 5 testes)
+npm run check    # astro check
 ```
 
 ## O que já faz
@@ -20,15 +22,31 @@ npm run preview  # pré-visualizar o build
   (glassmorphism do `design_ui_ux.md`), exemplos clicáveis, feed de
   resultados em cartões com **Saber mais**, **Conversar WhatsApp**
   (mensagem pré-preenchida) e **Localização** (Google Maps).
-- **Busca por voz**: Web Speech API (`pt-AO`), com estado "A ouvir…" e
-  desactivação graciosa onde o browser não suporta. Botão "Ouvir a
-  resposta" usa a síntese de voz do browser (sem custo).
+- **Busca por voz**: Web Speech API (`pt-AO`, `src/lib/voz.ts`), com estado
+  "A ouvir…", transcrição interina no campo, melhor alternativa por
+  confiança e erros em português com fallback para escrita onde o browser
+  não suporta. A lógica de transcrição é a de `packages/busca/src/voz.js`,
+  testada em Node com reconhecimento falso. Botão "Ouvir a resposta" usa a
+  síntese de voz do browser (sem custo).
 - **Busca local** (`src/lib/busca.ts`): MiniSearch sobre produtos/serviços
-  + extração simples de intenção — preço máximo (`arroz 750Kz`, `até 1.000`),
-  `mais barato` (ordena por preço) e `perto de mim` (pede localização e
-  ordena por distância; sem permissão, mostra toda Luanda). Sinónimos
-  básicos (celular→telemóvel, ténis→sapatilhas, barbeiro→barbearia).
-  Se nada couber no orçamento, mostra os preços mais próximos e avisa.
+  + intenção do pacote partilhado `packages/busca` (a mesma do Worker) —
+  preço em dígitos ou por extenso (`arroz 750Kz`, `até 150 mil`,
+  `setecentos e cinquenta kwanzas`), `mais barato`, `perto de mim` (pede
+  localização; sem permissão, mostra toda Luanda), bairro (`em Viana`),
+  stock, semelhante a um modelo e sinónimos PT-AO expandidos no índice e
+  na consulta (fone/celular→telemóvel, cantina↔mercearia, kilo→kg,
+  candongueiro→táxi, ténis→sapatilhas). Acessórios/reparação não ganham o
+  "telemóvel mais barato". Se nada couber no orçamento, mostra os preços
+  mais próximos e avisa.
+- **SEO/GEO pronto, sem lançar** (`src/lib/seo.ts`): meta description,
+  canonical, Open Graph/Twitter (`public/og-image.png`), geo de Luanda,
+  JSON-LD `WebSite`+`SearchAction`, `LocalBusiness` (subtipos GroceryStore/
+  HairSalon/MobilePhoneStore/…) com ofertas `Product`/`Service` em AOA,
+  coordenadas e WhatsApp, `ItemList`/`BreadcrumbList`, `sitemap.xml` e
+  `robots.txt` gerados no build, páginas estáticas por bairro
+  (`/bairro/<slug>/`) e por categoria (`/categoria/<slug>/`) com títulos em
+  português. A pré-visualização continua **noindex**; no lançamento define-se
+  `PUBLIC_SITE_URL` com o domínio real e tira-se o noindex.
 - **Página do negócio / mini-site** (`src/pages/negocio/[slug].astro`):
   gerada no build, com info, catálogo completo e botões fixos de WhatsApp
   e Localização. `/negocio/?slug=...` é o fallback para negócios ainda

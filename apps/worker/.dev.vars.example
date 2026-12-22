@@ -6,3 +6,6 @@ KAFOX_API_KEY=
 KAFOX_MODEL=
 UPSTASH_VECTOR_REST_URL=
 UPSTASH_VECTOR_REST_TOKEN=
+# Cache de necessidades (need_cache): service_role SÓ no Worker, nunca no browser.
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=

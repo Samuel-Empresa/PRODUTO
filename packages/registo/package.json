@@ -1,0 +1,17 @@
+{
+  "description": "Validação do registo de negócios (Angola/Luanda): NIF, WhatsApp +244, horário, bairro/município, preço KZ e fluxo pendente→ativo. Sem dependências; corre no browser, no Next.js e em Node.",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "name": "@produto/registo",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "types": "./src/index.d.ts"
+}

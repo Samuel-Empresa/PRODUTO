@@ -1,0 +1,13 @@
+{
+  "description": "PRODUTO (nome temporário) — catálogo e busca conversacional para negócios locais em Luanda. Scripts de teste da raiz; cada app/package mantém o seu package.json.",
+  "name": "produto",
+  "private": true,
+  "scripts": {
+    "test": "node --test packages/busca/test/*.test.js packages/registo/test/*.test.js packages/dono/test/*.test.js packages/procura/test/*.test.js apps/worker/test/*.test.js tests/e2e/*.test.js",
+    "test:cobertura": "node --experimental-test-coverage --test packages/busca/test/*.test.js packages/registo/test/*.test.js packages/dono/test/*.test.js packages/procura/test/*.test.js tests/e2e/*.test.js",
+    "test:e2e": "node --test tests/e2e/*.test.js",
+    "test:e2e:build": "E2E_BUILD=1 node --test tests/e2e/*.test.js"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

@@ -13,6 +13,9 @@
 //
 // A lógica pura (intenção + ranking) vive em packages/busca e é partilhada
 // com o frontend; aqui fica só transporte, validação, cache e provedores.
+// Cache em duas camadas: Cache API (resposta inteira, minutos) e
+// need_cache no Supabase (resumo da IA por necessidade, TTL configurável,
+// lido antes de chamar a IA — ver need-cache.js).
 
 import {
   extrairIntencao,
@@ -20,6 +23,13 @@ import {
   resumoLocal,
 } from "../../../packages/busca/src/index.js";
 import { chamarIA, consultarUpstash, estadoProvedores, interpretarRespostaIA } from "./provedores.js";
+import {
+  chaveNecessidade,
+  gravarNeedCache,
+  lerNeedCache,
+  needCacheConfigurado,
+  NEED_CACHE_TTL_DEFEITO,
+} from "./need-cache.js";
 import {
   avaliarCors,
   criarLimitador,
@@ -197,7 +207,28 @@ async function tratarBuscaIa(request, env, deps, cors) {
   let provedor = null;
   let modelo = null;
 
-  if (resultados.length > 0) {
+  // Cache de necessidades (need_cache no Supabase): ler ANTES de chamar a
+  // IA. A chave é a necessidade normalizada + impressão digital dos
+  // resultados, por isso sinónimos partilham cache e preços novos não
+  // servem resumos velhos. Sem configuração/erro: segue para a IA.
+  const chaveNeed = chaveNecessidade(intencao, resultados);
+  const ttlNeed = inteiroEnv(env.NEED_CACHE_TTL_SEGUNDOS, NEED_CACHE_TTL_DEFEITO, 0, 604_800);
+  if (resultados.length > 0 && ttlNeed > 0) {
+    const guardado = await lerNeedCache({
+      env,
+      fetchImpl: deps.fetchImpl,
+      chave: chaveNeed,
+      log: deps.log,
+      ctx: deps.ctx,
+    });
+    if (guardado) {
+      resumo = guardado.resumo;
+      sugestoes = guardado.sugestoes;
+      fonte = "need_cache";
+    }
+  }
+
+  if (!resumo && resultados.length > 0) {
     const ia = await chamarIA({
       env,
       fetchImpl: deps.fetchImpl,
@@ -209,6 +240,18 @@ async function tratarBuscaIa(request, env, deps, cors) {
       fonte = "ia";
       provedor = ia.provedor;
       modelo = ia.modelo;
+      // Gravar DEPOIS da IA (só respostas da IA; resumo local não entra,
+      // para a próxima vez se tentar a IA outra vez).
+      await gravarNeedCache({
+        env,
+        fetchImpl: deps.fetchImpl,
+        chave: chaveNeed,
+        resumo,
+        sugestoes,
+        ttlSegundos: ttlNeed,
+        log: deps.log,
+        ctx: deps.ctx,
+      });
     }
   }
   if (!resumo) {
@@ -346,7 +389,12 @@ export function criarHandler(deps = {}) {
           return respostaErro(405, "metodo_nao_permitido", "Método não permitido aqui.", cors.cabecalhos);
         }
         return respostaJson(
-          { ok: true, servico: "catalogo-worker", versao: VERSAO, configurado: estadoProvedores(env) },
+          {
+            ok: true,
+            servico: "catalogo-worker",
+            versao: VERSAO,
+            configurado: { ...estadoProvedores(env), needCache: needCacheConfigurado(env) },
+          },
           200,
           cors.cabecalhos,
         );

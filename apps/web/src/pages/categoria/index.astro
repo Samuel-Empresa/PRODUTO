@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import { carregarCatalogo } from '../../lib/catalogo';
+import { agruparPorCategoria, jsonLdBreadcrumb, tituloCategoria } from '../../lib/seo';
+
+const { negocios } = await carregarCatalogo();
+const categorias = agruparPorCategoria(negocios);
+const titulo = 'Categorias de negócios locais em Luanda | PRODUTO';
+const descricao = 'Lojas alimentares e cantinas, barbearias e beleza, telemóveis e electrónica, roupa e moda em Luanda, Angola — preços em kwanzas e contacto no WhatsApp.';
+---
+<Base titulo={titulo} descricao={descricao} caminho="categoria/"
+  jsonLd={jsonLdBreadcrumb([{ nome: 'Início', caminho: '' }, { nome: 'Categorias', caminho: 'categoria/' }])}>
+  <main class="conteudo">
+    <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
+    <h1>Categorias em Luanda</h1>
+    <p class="lead">{descricao}</p>
+    <ul>
+      {categorias.map((categoria) => (
+        <li>
+          <a href={`${import.meta.env.BASE_URL}categoria/${categoria.slug}/`}>
+            {tituloCategoria(categoria.nome)} em Luanda
+          </a> ({categoria.negocios.length})
+        </li>
+      ))}
+    </ul>
+  </main>
+  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda</footer>
+</Base>

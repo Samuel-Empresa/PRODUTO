@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { carregarCatalogo } from '../../lib/catalogo';
 import { detalheNegocio } from '../../lib/render';
 import type { Negocio } from '../../lib/tipos';
+import { jsonLdBreadcrumb, jsonLdNegocio, slugify } from '../../lib/seo';
 
 // Mini-site de cada negócio, gerado no build.
 // Sem variáveis Supabase: gera as páginas dos negócios fictícios de exemplo.
@@ -19,11 +20,32 @@ export async function getStaticPaths() {
 interface Props { negocio: Negocio }
 const { negocio } = Astro.props;
 ---
-<Base titulo={`${negocio.nome} — ${negocio.bairro ?? negocio.cidade} | PRODUTO`} descricao={negocio.descricao}>
+<Base
+  titulo={`${negocio.nome} — ${negocio.categoria} em ${negocio.bairro ?? negocio.cidade}, Luanda | PRODUTO`}
+  descricao={negocio.descricao}
+  caminho={`negocio/${negocio.slug}/`}
+  geo={negocio.latitude != null && negocio.longitude != null
+    ? { latitude: negocio.latitude, longitude: negocio.longitude, lugar: `${negocio.bairro ?? negocio.cidade}, Luanda` }
+    : null}
+  jsonLd={[
+    jsonLdNegocio(negocio),
+    jsonLdBreadcrumb([
+      { nome: 'Início', caminho: '' },
+      ...(negocio.bairro
+        ? [{ nome: negocio.bairro, caminho: `bairro/${slugify(negocio.bairro)}/` }]
+        : []),
+      { nome: negocio.nome, caminho: `negocio/${negocio.slug}/` },
+    ]),
+  ]}
+>
   <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
   <div id="detalhe" data-slug={negocio.slug}>
     <Fragment set:html={detalheNegocio(negocio)} />
   </div>
+  <nav class="conteudo" aria-label="Mais em Luanda">
+    {negocio.bairro && <p><a href={`${import.meta.env.BASE_URL}bairro/${slugify(negocio.bairro)}/`}>Mais negócios em {negocio.bairro} →</a></p>}
+    <p><a href={`${import.meta.env.BASE_URL}categoria/${slugify(negocio.categoria)}/`}>Mais {negocio.categoria.toLowerCase()} em Luanda →</a></p>
+  </nav>
   <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda</footer>
   <script>
     // Se houver Supabase configurado, actualiza preços/info sem rebuild.

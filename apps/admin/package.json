@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "@produto/procura": "file:../../packages/procura",
+    "@produto/registo": "file:../../packages/registo",
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "description": "PRODUTO (nome temporário) — dashboard admin: negócios, produtos, categorias, moderação e estatísticas de busca. Next.js + Supabase Auth/REST; modo demo fictício sem variáveis.",
+  "name": "produto-admin",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev -p 3100",
+    "start": "next start -p 3100"
+  },
+  "version": "0.1.0"
+}

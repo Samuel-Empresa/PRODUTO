@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListaNegocios from '../../components/ListaNegocios.astro';
+import { carregarCatalogo } from '../../lib/catalogo';
+import {
+  agruparPorCategoria,
+  jsonLdBreadcrumb,
+  jsonLdListaNegocios,
+  slugify,
+  tituloCategoria,
+} from '../../lib/seo';
+import type { GrupoGeo } from '../../lib/seo';
+
+// Página estática por categoria (SEO/GEO): "telemóveis em Luanda",
+// "barbearias em Luanda" — gerada dos dados do catálogo no build.
+export async function getStaticPaths() {
+  const { negocios } = await carregarCatalogo();
+  return agruparPorCategoria(negocios).map((grupo) => ({
+    params: { slug: grupo.slug },
+    props: { grupo },
+  }));
+}
+interface Props { grupo: GrupoGeo }
+const { grupo } = Astro.props;
+const nome = tituloCategoria(grupo.nome);
+const bairros = [...new Set(grupo.negocios.map((n) => n.bairro).filter(Boolean))];
+const titulo = `${nome} em Luanda — preços e WhatsApp | PRODUTO`;
+const descricao = `Encontra ${nome.toLowerCase()} em Luanda${bairros.length ? ` (${bairros.join(', ')})` : ''}, com preços em kwanzas e contacto directo no WhatsApp. Procura por texto ou por voz, grátis.`;
+---
+<Base
+  titulo={titulo}
+  descricao={descricao}
+  caminho={`categoria/${grupo.slug}/`}
+  jsonLd={[
+    jsonLdListaNegocios(titulo, grupo.negocios),
+    jsonLdBreadcrumb([
+      { nome: 'Início', caminho: '' },
+      { nome: 'Categorias', caminho: 'categoria/' },
+      { nome: grupo.nome, caminho: `categoria/${grupo.slug}/` },
+    ]),
+  ]}
+>
+  <main class="conteudo">
+    <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
+    <h1>{nome} em Luanda</h1>
+    <p class="lead">{descricao}</p>
+    <ListaNegocios negocios={grupo.negocios} />
+    <nav aria-label="Bairros com esta categoria">
+      {bairros.map((bairro) => (
+        <p><a href={`${import.meta.env.BASE_URL}bairro/${slugify(bairro!)}/`}>Negócios em {bairro} →</a></p>
+      ))}
+    </nav>
+  </main>
+  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda</footer>
+</Base>

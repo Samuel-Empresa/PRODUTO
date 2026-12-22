@@ -1,21 +1,31 @@
 import MiniSearch from 'minisearch';
 import type { Negocio, Produto } from './tipos';
+import {
+  canonicalizarTermo,
+  expandirTermos,
+  extrairIntencaoPacote,
+} from './pacote-busca.ts';
 
 /**
- * Busca local do MVP: MiniSearch (texto) + extração simples de intenção.
- * Sem IA nem rede: percebe preço máximo ("arroz 750Kz", "até 1.000"),
- * "mais barato" (ordena por preço) e "perto de mim" (ordena por distância,
- * se o utilizador der a localização). A busca híbrida com embeddings/IA
- * fica para a fase seguinte (Worker + Upstash).
+ * Busca local do MVP: MiniSearch (texto) + intenção do pacote partilhado
+ * packages/busca (a mesma do Worker, testada em Node): preço em dígitos
+ * ou por extenso (voz), "mais barato", "perto de mim", bairro, stock,
+ * semelhante a um modelo e sinónimos PT-AO (fone/celular→telemóvel,
+ * cantina→mercearia, kilo→kg, candongueiro→táxi). Sem IA nem rede aqui;
+ * a busca híbrida com embeddings/IA é o Worker + Upstash.
  */
 
 export interface Intencao {
   textoOriginal: string;
-  /** termos que vão para o MiniSearch, já limpos */
+  /** termos que vão para o MiniSearch, já limpos e canónicos */
   termos: string;
   precoMaxKz: number | null;
+  precoMinKz: number | null;
   maisBarato: boolean;
   pertoDeMim: boolean;
+  comStock: boolean;
+  bairro: string | null;
+  semelhanteA: string | null;
 }
 
 export interface Resultado {
@@ -31,67 +41,40 @@ export function normalizar(s: string): string {
     .replace(/[̀-ͯ]/g, '');
 }
 
-const PALAVRAS_VAZIAS = new Set([
-  'quero', 'queria', 'procuro', 'procurar', 'busco', 'buscar', 'pesquisa',
-  'pesquisar', 'onde', 'qual', 'quais', 'que', 'vende', 'vendem', 'tem',
-  'ha', 'loja', 'lojas', 'negocio', 'negocios', 'perto', 'mim', 'proximo',
-  'proxima', 'perto', 'mais', 'barato', 'barata', 'baratos', 'economico',
-  'economica', 'semelhante', 'similar', 'parecido', 'parecida', 'com',
-  'para', 'por', 'de', 'do', 'da', 'dos', 'das', 'o', 'a', 'os', 'as',
-  'um', 'uma', 'uns', 'umas', 'e', 'em', 'no', 'na', 'ao', 'aos', 'ate', 'maximo',
-  'kz', 'kwanza', 'kwanzas', 'preco', 'valor', 'custa', 'custam', 'meu',
-  'minha', 'aqui', 'agora', 'favor', 'ola', 'bom', 'dia',
-]);
-
-const SINONIMOS: Record<string, string> = {
-  celular: 'telemovel',
-  telefone: 'telemovel',
-  smartphone: 'telemovel',
-  tenis: 'sapatilhas',
-  barbeiro: 'barbearia',
-  salao: 'barbearia',
-};
-
 export function extrairIntencao(consulta: string): Intencao {
   const original = consulta.trim();
   const norm = normalizar(original);
+  const pacote = extrairIntencaoPacote(original);
 
-  const maisBarato = /\bmais\s+barat[oa]s?\b|\bbarat[oa]s?\b|\beconomic[oa]\b/.test(norm);
-  const pertoDeMim =
-    /\bperto\s+de\s+mim\b|\bperto\b|\bproxim[oa]s?\b|\baqui\s+perto\b/.test(norm);
-
-  // Preço máximo: "750kz", "750 kz", "até 1.000", "máximo 5000 kwanzas",
-  // ou um número solto junto ao produto ("arroz 750").
-  let precoMaxKz: number | null = null;
-  const comMoeda = norm.match(
-    /(\d[\d.\s]*\d|\d)\s*(?:kz|kwanzas?)\b/,
-  );
-  const comAte = norm.match(
-    /\b(?:ate|maximo|abaixo\s+de|menos\s+de)\s+(\d[\d.\s]*\d|\d)/,
-  );
-  const numeroSolto = norm.match(/\b(\d{2,}(?:\.\d{3})*)\b/);
-  const bruto = comMoeda?.[1] ?? comAte?.[1] ?? numeroSolto?.[1];
-  if (bruto) {
-    const valor = Number(bruto.replace(/[.\s]/g, ''));
-    // Evita confundir modelos (S20 -> 20) com preço: só aceita número solto
-    // se for >= 50 ou vier com moeda/"até".
-    if (valor > 0 && (comMoeda || comAte || valor >= 50)) precoMaxKz = valor;
+  // Termos canónicos PT-AO: fone/celular -> telemovel, kilo -> kg,
+  // candongueiro -> taxi. O índice também guarda os sinónimos de cada
+  // produto, por isso "cantina" encontra a mercearia e vice-versa.
+  const termosCanonicos = pacote.termos.map((t) => canonicalizarTermo(t));
+  if (pacote.bairro) {
+    // O bairro entra na procura (campo bairro do índice): "barbearia em
+    // Viana" só mostra Viana; sem resultados lá, o OR de recurso alarga.
+    for (const parte of normalizar(pacote.bairro).split(/\s+/)) {
+      if (parte.length >= 3 && !termosCanonicos.includes(parte)) {
+        termosCanonicos.push(parte);
+      }
+    }
   }
+  const termos = [...new Set(termosCanonicos)].join(' ');
 
-  const termos = norm
-    // Remove só o preço ("750kz", "até 1.000", número solto), preservando
-    // modelos como S20/A54 que misturam letras e dígitos.
-    .replace(/\b(?:ate|maximo|abaixo\s+de|menos\s+de)\s+\d[\d.\s]*\d?\b/g, ' ')
-    .replace(/\b\d[\d.\s]*\s*(?:kz|kwanzas?)\b/g, ' ')
-    .replace(/\b\d[\d.]*\b/g, ' ')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter((t) => t && !PALAVRAS_VAZIAS.has(t))
-    .map((t) => SINONIMOS[t] ?? t)
-    .join(' ')
-    .trim();
-
-  return { textoOriginal: original, termos, precoMaxKz, maisBarato, pertoDeMim };
+  return {
+    textoOriginal: original,
+    termos,
+    // Preço de referência ("arroz a 750Kz") filtra com relaxamento: se
+    // nada estiver dentro, mostramos os preços mais próximos.
+    precoMaxKz: pacote.precoMaxKz ?? pacote.precoAlvoKz,
+    precoMinKz: pacote.precoMinKz,
+    maisBarato:
+      pacote.querMaisBarato || /\bbarat[oa]s?\b|\beconomic[oa]\b/.test(norm),
+    pertoDeMim: pacote.querPerto || /\bperto\b|\bproxim[oa]s?\b/.test(norm),
+    comStock: pacote.comStock,
+    bairro: pacote.bairro,
+    semelhanteA: pacote.querSemelhante ? pacote.referencia : null,
+  };
 }
 
 interface Doc {
@@ -101,6 +84,7 @@ interface Doc {
   categoria: string;
   bairro: string;
   tags: string;
+  sinonimos: string;
   descricao: string;
   negocio: Negocio;
   produto: Produto;
@@ -121,16 +105,28 @@ export class Buscador {
         // Só tags do produto: tags do negócio fariam todos os produtos
         // dele aparecerem (ex.: massa numa busca por arroz).
         tags: normalizar(produto.tags.join(' ')),
+        // Sinónimos PT-AO do produto/categoria, para "fone" encontrar
+        // telemóvel e "cantina" encontrar mercearia. Nome do negócio fica
+        // fora: "Roupa e Calçado" faria a t-shirt aparecer em "ténis".
+        // Só a primeira palavra do nome (o tipo: Mercearia/Cantina/
+        // Barbearia/Padaria) entra, para "cantina" achar a mercearia.
+        sinonimos: expandirTermos(
+          normalizar(
+            `${produto.nome} ${produto.tags.join(' ')} ${negocio.categoria} ${negocio.nome.split(/\s+/)[0] ?? ''}`,
+          )
+            .split(/[^a-z0-9]+/)
+            .filter((t) => t.length >= 2),
+        ).join(' '),
         descricao: normalizar(produto.descricao ?? ''),
         negocio,
         produto,
       })),
     );
     this.mini = new MiniSearch<Doc>({
-      fields: ['produtoNome', 'negocioNome', 'categoria', 'bairro', 'tags', 'descricao'],
+      fields: ['produtoNome', 'negocioNome', 'categoria', 'bairro', 'tags', 'sinonimos', 'descricao'],
       storeFields: ['negocio', 'produto'],
       searchOptions: {
-        boost: { produtoNome: 4, tags: 3, negocioNome: 2, categoria: 2 },
+        boost: { produtoNome: 4, tags: 3, negocioNome: 2, categoria: 2, sinonimos: 1 },
         // Prefixo/fuzzy só em palavras com tamanho suficiente, para
         // "pão" não apanhar "padaria"/"pó".
         prefix: (termo) => termo.length >= 4,
@@ -169,9 +165,24 @@ export class Buscador {
       candidatos = candidatos.filter(
         (d) => !/\b(reparacao|troca de ecra|conserto)\b/.test(normalizar(d.produto.nome)),
       );
+      // Idem acessórios: "fone mais barato" não é uma capa de 3.500 Kz.
+      if (!/\b(capa|pelicula|acessorio|carregador|bateria)\b/.test(intencao.termos)) {
+        candidatos = candidatos.filter(
+          (d) =>
+            !/\b(capa|pelicula|acessorio)\b/.test(
+              normalizar(`${d.produto.nome} ${d.produto.tags.join(' ')}`),
+            ),
+        );
+      }
     }
 
     let relaxouPreco = false;
+    if (intencao.precoMinKz !== null) {
+      const acima = candidatos.filter(
+        (d) => d.produto.precoKz !== null && d.produto.precoKz >= intencao.precoMinKz!,
+      );
+      if (acima.length) candidatos = acima;
+    }
     if (intencao.precoMaxKz !== null) {
       const dentro = candidatos.filter(
         (d) => d.produto.precoKz !== null && d.produto.precoKz <= intencao.precoMaxKz!,

@@ -1,0 +1,42 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { MODO_DEMO, sessaoAtual, sair } from '../lib/supabase.js';
+
+export default function Topo() {
+  const [sessao, setSessao] = useState(null);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    const s = sessaoAtual();
+    setSessao(s);
+    // Fora do modo demo, sem login não há área do dono (RLS também bloqueia).
+    if (!MODO_DEMO && !s && pathname !== '/login') router.replace('/login');
+  }, [pathname, router]);
+
+  return (
+    <>
+      <header className="topo">
+        <strong>PRODUTO — Área do dono</strong>
+        <nav>
+          <Link href="/">Os meus negócios</Link>
+        </nav>
+        <span style={{ marginLeft: 'auto' }} className="muted">
+          {MODO_DEMO ? 'modo demo' : sessao?.email}
+          {!MODO_DEMO && sessao && (
+            <button className="secundario" style={{ marginLeft: '0.6rem' }}
+              onClick={() => { sair(); router.replace('/login'); }}>Sair</button>
+          )}
+        </span>
+      </header>
+      {MODO_DEMO && (
+        <div className="demo">
+          MODO DEMO — dados fictícios (is_exemplo), guardados só neste browser.
+          Define NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY para ligar ao Supabase.
+        </div>
+      )}
+    </>
+  );
+}

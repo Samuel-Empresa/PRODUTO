@@ -12,6 +12,7 @@ ALLOWED_ORIGINS = "http://localhost:4321,http://127.0.0.1:4321"
 RATE_LIMIT_POR_MINUTO = "100"
 CACHE_TTL_SEGUNDOS = "300"
 CACHE_VETORIAL_TTL_SEGUNDOS = "60"
+NEED_CACHE_TTL_SEGUNDOS = "86400"  # cache de necessidades no Supabase (0 desliga)
 # Modelos gratuitos configuráveis (trocar sem mexer no código):
 OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
 GROQ_MODEL = "llama-3.3-70b-versatile"
@@ -24,4 +25,6 @@ GROQ_MODEL = "llama-3.3-70b-versatile"
 #   npx wrangler secret put KAFOX_API_KEY
 #   npx wrangler secret put UPSTASH_VECTOR_REST_URL
 #   npx wrangler secret put UPSTASH_VECTOR_REST_TOKEN
+#   npx wrangler secret put SUPABASE_URL
+#   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY  # need_cache; nunca no browser
 # Em desenvolvimento local: copiar .dev.vars.example para .dev.vars.

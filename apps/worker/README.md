@@ -15,7 +15,7 @@ Minisearch antes de chamar este Worker.
 Estado do serviço e do que está configurado (booleanos, nunca valores):
 ```json
 { "ok": true, "servico": "catalogo-worker", "versao": "0.1.0",
-  "configurado": { "openrouter": true, "groq": false, "kafox": false, "upstashVector": true } }
+  "configurado": { "openrouter": true, "groq": false, "kafox": false, "upstashVector": true, "needCache": true } }
 ```
 
 ### `POST /api/busca-ia`
@@ -56,6 +56,17 @@ Resposta:
   "fonte": "ia", "provedor": "openrouter", "modelo": "…:free"
 }
 ```
+Cache de necessidades (**need_cache**, `src/need-cache.js`): antes de chamar
+a IA, lê a tabela `need_cache` do Supabase com a chave da necessidade
+normalizada (termos canónicos PT-AO + preço/perto/mais barato/bairro +
+impressão digital id/preço/stock dos resultados — preço novo não serve
+resumo velho). Hit devolve `fonte: "need_cache"` sem chamar a IA e incrementa
+`hits`; miss chama a IA e grava a resposta com TTL
+(`NEED_CACHE_TTL_SEGUNDOS`, defeito 86400 = 24 h; 0 desliga). Resumo local
+nunca entra no cache. Acesso PostgREST com `SUPABASE_URL` +
+`SUPABASE_SERVICE_ROLE_KEY` em secrets do Worker (a tabela não tem leitura
+pública); sem configuração ou com erro, segue para a IA como se não existisse.
+
 Fallback de IA: **OpenRouter → Groq → Kafox** (timeout 12 s por provedor;
 429/5xx/401/resposta vazia passam ao seguinte). Se nenhum responder — ou não
 houver chave, ou não houver candidatos — `fonte` passa a `"local"` e o resumo

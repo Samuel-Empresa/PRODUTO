@@ -2,12 +2,15 @@
 import Base from '../layouts/Base.astro';
 import { catalogoExemplo } from '../lib/catalogo';
 import { cartaoResultado } from '../lib/render';
+import { agruparPorBairro, agruparPorCategoria, jsonLdPlataforma, tituloCategoria } from '../lib/seo';
 
 // Primeira pintura (sem JavaScript): feed com os dados de exemplo.
 // Depois o script troca pelos dados reais do Supabase, se configurado.
 const inicial = catalogoExemplo().negocios.flatMap((negocio) =>
   negocio.produtos.slice(0, 1).map((produto) => ({ negocio, produto, distanciaKm: null })),
 );
+const bairros = agruparPorBairro(catalogoExemplo().negocios);
+const categorias = agruparPorCategoria(catalogoExemplo().negocios);
 const exemplos = [
   'loja perto de mim que vende arroz a 750Kz',
   'barbearia mais barata',
@@ -15,7 +18,12 @@ const exemplos = [
   'pão',
 ];
 ---
-<Base titulo="PRODUTO — procura negócios locais em Luanda">
+<Base
+  titulo="PRODUTO — procura negócios locais em Luanda, Angola"
+  descricao="Lojas, cantinas, barbearias e telemóveis em Luanda: procura por texto ou por voz, vê o preço em kwanzas e conversa no WhatsApp. Grátis para quem procura e para os negócios."
+  caminho=""
+  jsonLd={jsonLdPlataforma()}
+>
   <header class="hero">
     <div class="hero-inner">
       <div class="marca">PRODUTO <span class="selo">nome temporário · MVP</span></div>
@@ -69,6 +77,20 @@ const exemplos = [
 
   <footer class="rodape">
       <p><a href={`${import.meta.env.BASE_URL}registar/`}>Tens um negócio? Regista grátis →</a></p>
+      <nav aria-label="Bairros e categorias em Luanda">
+        <p>
+          Bairros:{' '}
+          {bairros.map((b, i) => (
+            <>{i > 0 && ' · '}<a href={`${import.meta.env.BASE_URL}bairro/${b.slug}/`}>{b.nome}</a></>
+          ))}
+        </p>
+        <p>
+          Categorias:{' '}
+          {categorias.map((c, i) => (
+            <>{i > 0 && ' · '}<a href={`${import.meta.env.BASE_URL}categoria/${c.slug}/`}>{tituloCategoria(c.nome)}</a></>
+          ))}
+        </p>
+      </nav>
     PRODUTO é um nome temporário. Plataforma gratuita para quem procura e
     para os negócios locais de Luanda. Os preços e a disponibilidade são
     confirmados na conversa com cada negócio.
@@ -77,6 +99,7 @@ const exemplos = [
   <script>
     import { carregarCatalogo, formatarKz } from '../lib/catalogo';
     import { Buscador, extrairIntencao } from '../lib/busca';
+    import { criarBuscaVoz } from '../lib/voz';
     import { cartaoResultado, escapar } from '../lib/render';
     import type { Resultado } from '../lib/busca';
 
@@ -94,7 +117,7 @@ const exemplos = [
 
     const pronto = carregarCatalogo().then((catalogo) => {
       buscador = new Buscador(catalogo.negocios);
-      if (catalogo.fonte === 'supabase') {
+      if (catalogo.fonte === 'supabase' && catalogo.negocios.some((n) => !n.exemplo)) {
         aviso.hidden = true;
       }
       // Se a pessoa chegou com ?q= (partilha de link), pesquisa já.
@@ -144,6 +167,9 @@ const exemplos = [
         intencao.precoMaxKz ? `até ${formatarKz(intencao.precoMaxKz)}` : '',
         intencao.maisBarato ? 'ordenado do mais barato' : '',
         intencao.pertoDeMim && posicao ? 'ordenado por distância' : '',
+        intencao.bairro ? `em ${intencao.bairro}` : '',
+        intencao.comStock ? 'com stock' : '',
+        intencao.semelhanteA ? `semelhante ao ${intencao.semelhanteA.toUpperCase()}` : '',
       ].filter(Boolean);
       detalhe.textContent = consulta && filtros.length ? `Filtro: ${filtros.join(' · ')}` : '';
       btnOuvir.hidden = !consulta || !('speechSynthesis' in window);
@@ -171,41 +197,22 @@ const exemplos = [
       speechSynthesis.speak(fala);
     });
 
-    // Busca por voz (Web Speech API). Se o browser não suportar, o botão
-    // fica desactivado e a escrita continua a funcionar.
+    // Busca por voz (Web Speech API, pt-AO). A lógica de transcrição
+    // (interino/final, melhor alternativa, erros) vive em lib/voz +
+    // packages/busca e é testada em Node; sem suporte, a escrita continua.
     const btnVoz = document.getElementById('btn-voz') as HTMLButtonElement;
-    const Reconhecimento =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!Reconhecimento) {
+    const voz = criarBuscaVoz({
+      aoOuvir: (texto) => { campo.value = texto; },
+      aoTerminar: () => { estadoVoz.textContent = ''; void pesquisar(); },
+      aoEstado: (mensagem) => { estadoVoz.textContent = mensagem; },
+      aoMudarEscuta: (aOuvir) => btnVoz.setAttribute('aria-pressed', String(aOuvir)),
+    });
+    if (!voz.disponivel) {
       btnVoz.disabled = true;
       btnVoz.title = 'Busca por voz não suportada neste browser';
       estadoVoz.textContent = 'Neste browser a busca por voz não está disponível. Escreve o que procuras.';
     } else {
-      let aOuvir = false;
-      btnVoz.addEventListener('click', () => {
-        if (aOuvir) return;
-        const rec = new Reconhecimento();
-        rec.lang = 'pt-AO';
-        rec.interimResults = true;
-        rec.maxAlternatives = 1;
-        aOuvir = true;
-        btnVoz.setAttribute('aria-pressed', 'true');
-        estadoVoz.textContent = 'A ouvir… diz o que procuras.';
-        rec.onresult = (ev: any) => {
-          const texto = Array.from(ev.results).map((r: any) => r[0].transcript).join('');
-          campo.value = texto;
-          if (ev.results[ev.results.length - 1].isFinal) void pesquisar();
-        };
-        rec.onerror = () => {
-          estadoVoz.textContent = 'Não consegui ouvir. Tenta outra vez ou escreve o que procuras.';
-        };
-        rec.onend = () => {
-          aOuvir = false;
-          btnVoz.setAttribute('aria-pressed', 'false');
-          if (estadoVoz.textContent.startsWith('A ouvir')) estadoVoz.textContent = '';
-        };
-        try { rec.start(); } catch { aOuvir = false; btnVoz.setAttribute('aria-pressed', 'false'); }
-      });
+      btnVoz.addEventListener('click', () => voz.iniciar());
     }
   </script>
 </Base>

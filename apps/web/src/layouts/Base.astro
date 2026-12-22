@@ -1,18 +1,60 @@
 ---
 import '../styles/global.css';
-interface Props { titulo: string; descricao?: string }
-const { titulo, descricao = 'Procura produtos e serviços de negócios locais em Luanda, por texto ou por voz, e conversa no WhatsApp.' } = Astro.props;
+import { DESCRICAO_PADRAO, NOME_PLATAFORMA, jsonLdScript, urlAbsoluta } from '../lib/seo';
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+  /** caminho interno da página, para canonical/OG (ex.: "negocio/x/") */
+  caminho?: string;
+  tipoOg?: 'website' | 'article';
+  /** dados estruturados JSON-LD desta página */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** coordenadas do negócio, para meta geo (GEO local) */
+  geo?: { latitude: number; longitude: number; lugar?: string } | null;
+}
+const {
+  titulo,
+  descricao = DESCRICAO_PADRAO,
+  caminho = '',
+  tipoOg = 'website',
+  jsonLd,
+  geo = null,
+} = Astro.props;
+const canonical = urlAbsoluta(caminho);
+const imagemOg = urlAbsoluta('og-image.png');
 ---
 <!doctype html>
 <html lang="pt-AO">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
     <meta name="description" content={descricao} />
+    {/* Pré-visualização: noindex até Samuel mandar lançar. O resto do SEO
+        (canonical, OG, JSON-LD, sitemap) já fica pronto para esse dia. */}
     <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#0b6e4f" />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
-    <title>{titulo}</title>
+    <!-- Open Graph / partilha (WhatsApp, Facebook, Instagram) -->
+    <meta property="og:type" content={tipoOg} />
+    <meta property="og:site_name" content={NOME_PLATAFORMA} />
+    <meta property="og:locale" content="pt_AO" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imagemOg} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={titulo} />
+    <meta name="twitter:description" content={descricao} />
+    <meta name="twitter:image" content={imagemOg} />
+    <!-- GEO local: Luanda, Angola -->
+    <meta name="geo.region" content="AO-LUA" />
+    <meta name="geo.placename" content={geo?.lugar ?? 'Luanda'} />
+    {geo && <meta name="geo.position" content={`${geo.latitude};${geo.longitude}`} />}
+    {geo && <meta name="ICBM" content={`${geo.latitude}, ${geo.longitude}`} />}
+    {jsonLd && <script type="application/ld+json" set:html={jsonLdScript(jsonLd)} />}
   </head>
   <body>
     <slot />

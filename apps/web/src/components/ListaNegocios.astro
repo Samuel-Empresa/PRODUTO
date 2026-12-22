@@ -1,0 +1,29 @@
+---
+import { cartaoResultado } from '../lib/render';
+import type { Negocio } from '../lib/tipos';
+
+interface Props { negocios: Negocio[] }
+const { negocios } = Astro.props;
+const cartoes = negocios.flatMap((negocio) =>
+  negocio.produtos.slice(0, 1).map((produto) => ({ negocio, produto, distanciaKm: null })),
+);
+const semProdutos = negocios.filter((n) => n.produtos.length === 0);
+---
+{negocios.some((n) => n.exemplo) && (
+  <div class="aviso-exemplo">
+    A mostrar <strong>dados fictícios de exemplo</strong> (negócios inventados)
+    para demonstrar o MVP. Quando houver negócios reais, aparecem aqui.
+  </div>
+)}
+<section class="feed" aria-label="Negócios">
+  {cartoes.map((r) => <Fragment set:html={cartaoResultado(r)} />)}
+  {semProdutos.map((negocio) => (
+    <article class="cartao">
+      <p class="produto-nome">{negocio.nome}</p>
+      <p class="descricao">{negocio.descricao}</p>
+      <div class="acoes">
+        <a class="acao-saber" href={`${import.meta.env.BASE_URL}negocio/${encodeURIComponent(negocio.slug)}/`}>Saber mais</a>
+      </div>
+    </article>
+  ))}
+</section>
