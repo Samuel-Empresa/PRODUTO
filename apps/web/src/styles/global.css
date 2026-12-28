@@ -469,3 +469,13 @@ body.pesquisando .resumo{font-size:16px;color:var(--texto-suave)}
 .topo-tema{font-size:20px;line-height:1}
 body.pesquisando .resumo,body.pesquisando .resumo-detalhe{display:none}
 body.pesquisando .btn-ouvir{background:transparent;border-color:var(--borda);color:var(--texto)}
+/* --- tela inicial minimalista (Samuel, 2026-12-28): só logo + pesquisa --- */
+.hero{display:flex;flex-direction:column;min-height:calc(100svh - 76px);box-sizing:border-box}
+.hero-inner{flex:1;display:flex;flex-direction:column;width:100%}
+.hero .logo-grande{margin-top:auto}
+.nota-exemplo{text-align:center;color:var(--texto-suave);font-size:13px;margin:14px 0 auto}
+body:not(.pesquisando) .conteudo{display:none}
+body.pesquisando .hero{min-height:0}
+body.pesquisando .nota-exemplo{display:none}
+.rodape-minimo{text-align:center;padding:14px 16px 22px}
+.rodape-minimo nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;align-items:center}

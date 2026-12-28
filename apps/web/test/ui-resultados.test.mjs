@@ -18,3 +18,12 @@ test("UI inicial/resultados: logo, separadores, visão IA, perguntas, relacionad
     assert.ok(index.includes(t), t);
   assert.match(css, /body\.pesquisando\{[^}]*background:#202124/);
 });
+test("UI inicial minimalista: só logo + barra de pesquisa, sem feed/categorias/exemplos", () => {
+  for (const t of ["logo-grande", "campo-busca", "btn-voz", "btn-camara", "nota-exemplo"])
+    assert.ok(index.includes(t), t);
+  for (const t of ["data-exemplo", 'class="atalhos"', "Negócios em destaque", "aviso-exemplo", "cartaoResultado(r)"])
+    assert.ok(!index.includes(t), `não devia estar na inicial: ${t}`);
+  // resultados/assistente existem mas só depois de pesquisar
+  assert.match(css, /body:not\(\.pesquisando\) \.conteudo\{display:none\}/);
+  assert.match(css, /\.hero\{display:flex;flex-direction:column;min-height:calc\(100svh/);
+});

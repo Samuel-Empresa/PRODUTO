@@ -1,22 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
-import { catalogoExemplo } from '../lib/catalogo';
-import { cartaoResultado } from '../lib/render';
-import { agruparPorBairro, agruparPorCategoria, jsonLdPlataforma, tituloCategoria } from '../lib/seo';
+import { jsonLdPlataforma } from '../lib/seo';
 
-// Primeira pintura (sem JavaScript): feed com os dados de exemplo.
-// Depois o script troca pelos dados reais do Supabase, se configurado.
-const inicial = catalogoExemplo().negocios.flatMap((negocio) =>
-  negocio.produtos.slice(0, 1).map((produto) => ({ negocio, produto, distanciaKm: null })),
-);
-const bairros = agruparPorBairro(catalogoExemplo().negocios);
-const categorias = agruparPorCategoria(catalogoExemplo().negocios);
-const exemplos = [
-  'loja perto de mim que vende arroz a 750Kz',
-  'barbearia mais barata',
-  'telemóvel semelhante ao S20 mais barato',
-  'pão',
-];
+// Tela inicial minimalista (regra de Samuel, 2026-12-28): só logo +
+// barra de pesquisa no centro. Sem exemplos, atalhos de categorias nem
+// feed de destaques — categorias/bairros continuam nas suas rotas e os
+// resultados/assistente só aparecem depois de pesquisar.
 ---
 <Base
   titulo="PRODUTO — procura negócios locais em Luanda, Angola"
@@ -80,36 +69,15 @@ const exemplos = [
           Pesquisar por foto ainda não está disponível — estamos a
           preparar essa função. Por agora escreve ou fala o que procuras.
         </p>
-        <div class="exemplos" aria-label="Exemplos de pesquisa">
-          {exemplos.map((e) => <button type="button" data-exemplo={e}>{e}</button>)}
-        </div>
       </form>
-      {/* Atalhos redondos de categorias (como os atalhos do Discover) */}
-      <nav class="atalhos" aria-label="Categorias em Luanda">
-        {categorias.map((c) => (
-          <a class="atalho" href={`${import.meta.env.BASE_URL}categoria/${c.slug}/`}>
-            <span class="atalho-circulo" aria-hidden="true">{tituloCategoria(c.nome).slice(0, 1)}</span>
-            <span class="atalho-nome">{tituloCategoria(c.nome)}</span>
-          </a>
-        ))}
-        <a class="atalho" href={`${import.meta.env.BASE_URL}bairro/`}>
-          <span class="atalho-circulo" aria-hidden="true">◎</span>
-          <span class="atalho-nome">Bairros</span>
-        </a>
-        <a class="atalho" href={`${import.meta.env.BASE_URL}registar/`}>
-          <span class="atalho-circulo" aria-hidden="true">+</span>
-          <span class="atalho-nome">Registar negócio</span>
-        </a>
-      </nav>
+      {/* Honestidade sem faixa: nota pequena enquanto os dados forem
+          de exemplo; o script esconde-a quando houver negócios reais. */}
+      <p class="nota-exemplo" id="aviso-fonte">Dados de exemplo fictícios por agora.</p>
     </div>
   </header>
 
   <main class="conteudo" id="conteudo" tabindex="-1">
-    <div class="aviso-exemplo" id="aviso-fonte">
-      A mostrar <strong>dados fictícios de exemplo</strong> (negócios inventados)
-      para demonstrar o MVP. Quando houver negócios reais, aparecem aqui.
-    </div>
-    <p class="resumo" id="resumo" aria-live="polite">Negócios em destaque em Luanda</p>
+    <p class="resumo" id="resumo" aria-live="polite"></p>
     <p class="resumo-detalhe" id="resumo-detalhe"></p>
     <button type="button" class="btn-ouvir" id="btn-ouvir" hidden>Ouvir a resposta</button>
     <nav class="separadores" id="separadores" aria-label="Tipos de resultado" hidden>
@@ -126,9 +94,7 @@ const exemplos = [
       <div class="visao-imagem" id="visao-imagem"></div>
       <p class="visao-texto" id="visao-texto"></p>
     </section>
-    <section class="feed" id="feed" aria-label="Resultados">
-      {inicial.map((r) => <Fragment set:html={cartaoResultado(r)} />)}
-    </section>
+    <section class="feed" id="feed" aria-label="Resultados" hidden></section>
     <section class="lista-resultados" id="lista-resultados" aria-label="Resultados em lista" hidden></section>
     <section class="perguntas" id="perguntas" hidden aria-label="As pessoas também perguntam">
       <h2>As pessoas também perguntam</h2>
@@ -170,26 +136,9 @@ const exemplos = [
     </section>
   </main>
 
-  <footer class="rodape">
-      <p><a href={`${import.meta.env.BASE_URL}registar/`}>Tens um negócio? Regista grátis →</a></p>
-      <nav aria-label="Bairros e categorias em Luanda">
-        <p>
-          Bairros:{' '}
-          {bairros.map((b, i) => (
-            <>{i > 0 && ' · '}<a href={`${import.meta.env.BASE_URL}bairro/${b.slug}/`}>{b.nome}</a></>
-          ))}
-        </p>
-        <p>
-          Categorias:{' '}
-          {categorias.map((c, i) => (
-            <>{i > 0 && ' · '}<a href={`${import.meta.env.BASE_URL}categoria/${c.slug}/`}>{tituloCategoria(c.nome)}</a></>
-          ))}
-        </p>
-      </nav>
-    PRODUTO é um nome temporário. Plataforma gratuita para quem procura e
-    para os negócios locais de Luanda. Os preços e a disponibilidade são
-    confirmados na conversa com cada negócio.
-    <nav aria-label="Informação legal">
+  <footer class="rodape rodape-minimo">
+    <nav aria-label="Ligações">
+      <a href={`${import.meta.env.BASE_URL}registar/`}>Registar negócio</a> ·
       <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a> ·
       <a href={`${import.meta.env.BASE_URL}termos/`}>Termos</a>
     </nav>
@@ -199,7 +148,7 @@ const exemplos = [
     import { carregarCatalogo, formatarKz } from '../lib/catalogo';
     import { Buscador, extrairIntencao } from '../lib/busca';
     import { criarBuscaVoz } from '../lib/voz';
-    import { cartaoGrelha, cartaoResultado, capaCartao, escapar, resultadoLista } from '../lib/render';
+    import { cartaoGrelha, capaCartao, escapar, resultadoLista } from '../lib/render';
     import { perguntarAssistente } from '../lib/assistente';
     import { registarBuscaAgregada } from '../lib/registo-busca';
     import type { Resultado } from '../lib/busca';
@@ -236,7 +185,7 @@ const exemplos = [
     });
 
     function fraseResumo(consulta: string, resultados: Resultado[], relaxou: boolean, precoMax: number | null): string {
-      if (!consulta) return 'Negócios em destaque em Luanda';
+      if (!consulta) return '';
       if (!resultados.length) {
         return `Não encontrámos nada para “${consulta}” ainda. Tenta outra palavra, por exemplo “arroz”, “barbearia” ou “telemóvel”.`;
       }
@@ -289,8 +238,8 @@ const exemplos = [
       if (!consulta) {
         separadores.hidden = visaoIa.hidden = listaRes.hidden = true;
         perguntasSec.hidden = grelhaSec.hidden = relacionadasSec.hidden = true;
-        feed.hidden = false;
-        feed.innerHTML = resultados.length ? resultados.map(cartaoResultado).join('') : feed.innerHTML;
+        feed.hidden = true;
+        feed.innerHTML = '';
       } else {
         separadores.hidden = false;
         feed.hidden = true;
@@ -311,7 +260,7 @@ const exemplos = [
         const termo = consulta.replace(/\s+/g, ' ').trim();
         const perguntas = [
           [`Onde compro ${termo} em Luanda?`, ultimoResumo],
-          [`Qual é o preço de ${termo}?`, resultados.length ? `A partir de ${formatarKz(Math.min(...resultados.map((r) => r.produto.precoKz)))} nos negócios encontrados.` : 'Ainda sem preços no catálogo para esta procura.'],
+          [`Qual é o preço de ${termo}?`, resultados.length ? `A partir de ${formatarKz(Math.min(...resultados.map((r) => r.produto.precoKz ?? Infinity)))} nos negócios encontrados.` : 'Ainda sem preços no catálogo para esta procura.'],
           [`Como falo com a loja?`, 'Toca em “Conversar WhatsApp” no resultado e fala directamente com o negócio.'],
         ];
         perguntasSec.hidden = false;
@@ -349,9 +298,6 @@ const exemplos = [
       if (abrir) campo.focus();
     });
 
-    document.querySelectorAll<HTMLButtonElement>('[data-exemplo]').forEach((b) => {
-      b.addEventListener('click', () => { campo.value = b.dataset.exemplo ?? ''; void pesquisar(); });
-    });
 
     // Assistente IA: busca local primeiro (candidatos reais do catálogo),
     // depois o Worker ordena/resume; se falhar, resumo local. Os cartões
