@@ -126,7 +126,7 @@ export const LIMITE_CORPO_BYTES = 64 * 1024;
 /**
  * Lê e valida JSON com teto de tamanho. Devolve { dados } ou { erro: Response }.
  */
-export async function lerJson(request, cabecalhosCors = {}) {
+export async function lerJson(request, cabecalhosCors = {}, limiteBytes = LIMITE_CORPO_BYTES) {
   const tipo = request.headers.get("content-type") || "";
   if (!tipo.toLowerCase().includes("application/json")) {
     return {
@@ -134,13 +134,13 @@ export async function lerJson(request, cabecalhosCors = {}) {
     };
   }
   const declarado = Number(request.headers.get("content-length") || 0);
-  if (declarado > LIMITE_CORPO_BYTES) {
+  if (declarado > limiteBytes) {
     return {
       erro: respostaErro(413, "pedido_demasiado_grande", "O pedido é demasiado grande.", cabecalhosCors),
     };
   }
   const texto = await request.text();
-  if (texto.length > LIMITE_CORPO_BYTES) {
+  if (texto.length > limiteBytes) {
     return {
       erro: respostaErro(413, "pedido_demasiado_grande", "O pedido é demasiado grande.", cabecalhosCors),
     };

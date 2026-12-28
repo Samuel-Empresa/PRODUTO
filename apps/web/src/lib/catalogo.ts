@@ -112,6 +112,7 @@ function mapearNegocio(row: any): Negocio {
     condicoesGarantia: texto(row.condicoes_garantia),
     promocao: texto(row.promocao),
     promocaoAte: texto(row.promocao_ate),
+    videoUrl: texto(row.video_url) ?? texto(row.videoUrl),
     termosUrl: texto(row.termos_url),
     livroReclamacoesUrl: texto(row.livro_reclamacoes_url),
     latitude: typeof row.latitude === 'number' ? row.latitude : null,

@@ -204,3 +204,138 @@ export async function consultarUpstash({ env, fetchImpl, texto, vetor, topK, fil
     // vector omitido de propósito: pesado e inútil para o browser.
   }));
 }
+
+// ---------------------------------------------------------------------------
+// Visão (pesquisa por foto) — modelos gratuitos com entrada de imagem,
+// confirmados 2026-12-28. Ordem: Groq (já ligado, teto baixo) -> Kafox
+// (5M tokens/dia free) -> OpenRouter :free (50/dia). Todos substituíveis
+// por env: GROQ_VISION_MODEL, KAFOX_VISION_MODEL, OPENROUTER_VISION_MODEL.
+// A foto vai em data URL e nunca é guardada nem registada em log.
+// ---------------------------------------------------------------------------
+
+export function provedoresVisao(env = {}) {
+  const lista = [
+    {
+      nome: "groq",
+      chave: env.GROQ_API_KEY,
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      modelo: env.GROQ_VISION_MODEL || env.GROQ_MODEL || "qwen/qwen3.8-27b",
+      cabecalhosExtra: {},
+    },
+    {
+      nome: "kafox",
+      chave: env.KAFOX_API_KEY,
+      url: `${String(env.KAFOX_BASE_URL || "https://api.kafox.dev/v1").replace(/\/$/, "")}/chat/completions`,
+      modelo: env.KAFOX_VISION_MODEL || "qwen/qwen3.8-27b (free)",
+      cabecalhosExtra: {},
+    },
+    {
+      nome: "openrouter",
+      chave: env.OPENROUTER_API_KEY,
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      modelo: env.OPENROUTER_VISION_MODEL || "google/gemma-4-31b-it:free",
+      cabecalhosExtra: {
+        "HTTP-Referer": env.APP_URL || "https://localhost",
+        "X-Title": "Catalogo Conversacional",
+      },
+    },
+  ];
+  return lista
+    .filter((p) => typeof p.chave === "string" && p.chave.trim().length > 0 && p.modelo)
+    .map((p) => ({ ...p, chave: p.chave.trim() }));
+}
+
+/**
+ * Identifica o produto de uma foto (data URL validada por quem chama).
+ * @returns {Promise<{texto:string, provedor:string, modelo:string}|null>}
+ */
+export async function chamarVisao({ env, fetchImpl, imagemDataUrl, timeoutMs = 25_000, log = () => {} }) {
+  const mensagens = [
+    {
+      role: "system",
+      content:
+        "Identificas o produto principal de uma foto para pesquisa num catálogo de lojas em Luanda, Angola. " +
+        "Respondes só com JSON válido: {\"termo\":\"nome curto do produto em português, 1-4 palavras\",\"descricao\":\"frase curta do que vês\"}. " +
+        "Se não houver produto identificável, termo fica vazio. Nunca inventes marca nem preço.",
+    },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "Que produto é este? Responde só com o JSON pedido." },
+        { type: "image_url", image_url: { url: imagemDataUrl } },
+      ],
+    },
+  ];
+  for (const provedor of provedoresVisao(env)) {
+    try {
+      const resposta = await fetchComTimeout(
+        fetchImpl,
+        provedor.url,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "user-agent": "Mozilla/5.0 (compatible; PRODUTO/1.0)",
+            authorization: `Bearer ${provedor.chave}`,
+            ...provedor.cabecalhosExtra,
+          },
+          body: JSON.stringify({
+            model: provedor.modelo,
+            messages: mensagens,
+            temperature: 0.1,
+            max_tokens: 300,
+          }),
+        },
+        timeoutMs,
+      );
+      if (!resposta.ok) {
+        log("visao_provedor_falhou", { provedor: provedor.nome, estado: resposta.status });
+        continue;
+      }
+      const dados = await resposta.json().catch(() => null);
+      const texto = dados?.choices?.[0]?.message?.content?.trim();
+      if (!texto) {
+        log("visao_resposta_vazia", { provedor: provedor.nome });
+        continue;
+      }
+      return { texto, provedor: provedor.nome, modelo: provedor.modelo };
+    } catch (erro) {
+      log("visao_provedor_erro", {
+        provedor: provedor.nome,
+        tipo: erro?.name === "AbortError" ? "timeout" : "rede",
+      });
+      continue;
+    }
+  }
+  return null;
+}
+
+/** Extrai {termo, descricao} da resposta de visão. Nunca rebenta. */
+export function interpretarRespostaVisao(texto) {
+  const limpo = String(texto ?? "").trim();
+  const candidato = limpo.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const tentar = (t) => {
+    try {
+      const obj = JSON.parse(t);
+      if (obj && typeof obj.termo === "string") {
+        return {
+          termo: obj.termo.trim().replace(/\s+/g, " ").slice(0, 80),
+          descricao: typeof obj.descricao === "string" ? obj.descricao.trim().slice(0, 200) : "",
+        };
+      }
+    } catch { /* segue */ }
+    return null;
+  };
+  const direto = tentar(candidato);
+  if (direto) return direto;
+  const m = candidato.match(/\{[\s\S]*\}/);
+  if (m) {
+    const dentro = tentar(m[0]);
+    if (dentro) return dentro;
+  }
+  // Texto livre curto pode ser o próprio termo ("arroz branco").
+  if (limpo && limpo.length <= 60 && !/[.!?\n]/.test(limpo)) {
+    return { termo: limpo.replace(/\s+/g, " "), descricao: "" };
+  }
+  return { termo: "", descricao: "" };
+}

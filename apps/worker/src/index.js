@@ -10,6 +10,9 @@
 //                        da IA (fallback OpenRouter -> Groq -> Kafox; se
 //                        nenhum responder, resumo local determinístico)
 //   POST /api/vetorial   texto ou vetor -> resultados do Upstash Vector
+//   POST /api/foto-busca foto (data URL comprimida) -> termo do produto
+//                        identificado por IA de visão gratuita; a foto
+//                        nunca é guardada nem registada
 //
 // A lógica pura (intenção + ranking) vive em packages/busca e é partilhada
 // com o frontend; aqui fica só transporte, validação, cache e provedores.
@@ -22,7 +25,7 @@ import {
   classificarResultados,
   resumoLocal,
 } from "../../../packages/busca/src/index.js";
-import { chamarIA, consultarUpstash, estadoProvedores, interpretarRespostaIA } from "./provedores.js";
+import { chamarIA, chamarVisao, consultarUpstash, estadoProvedores, interpretarRespostaIA, interpretarRespostaVisao } from "./provedores.js";
 import {
   chaveNecessidade,
   gravarNeedCache,
@@ -337,6 +340,57 @@ async function tratarVetorial(request, env, deps, cors) {
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// Pesquisa por foto: a imagem chega comprimida do browser (data URL),
+// é identificada pela IA de visão e descartada. Nada é guardado.
+// ---------------------------------------------------------------------------
+
+const LIMITE_FOTO_BYTES = 1_600_000; // corpo JSON com base64 (~1,2 MB de imagem)
+const PADRAO_DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+async function tratarFotoBusca(request, env, deps, cors) {
+  const { dados, erro } = await lerJson(request, cors, LIMITE_FOTO_BYTES);
+  if (erro) return erro;
+  const imagem = typeof dados.imagem === "string" ? dados.imagem.trim() : "";
+  if (!PADRAO_DATA_URL.test(imagem) || imagem.length > LIMITE_FOTO_BYTES - 1024) {
+    return respostaErro(
+      400,
+      "foto_invalida",
+      "Essa foto não serve: usa uma imagem JPG, PNG ou WebP, comprimida.",
+      cors,
+    );
+  }
+  const visao = await chamarVisao({
+    env,
+    fetchImpl: deps.fetchImpl,
+    imagemDataUrl: imagem,
+    log: deps.log,
+  });
+  if (!visao) {
+    return respostaErro(
+      502,
+      "visao_indisponivel",
+      "Não consegui identificar a foto agora (serviço de imagem indisponível). Escreve ou fala o que procuras.",
+      cors,
+    );
+  }
+  const { termo, descricao } = interpretarRespostaVisao(visao.texto);
+  if (!termo || termo.length < 2) {
+    return respostaErro(
+      422,
+      "produto_nao_identificado",
+      "Não reconheci um produto nessa foto. Tenta uma foto mais perto do produto, ou escreve o que procuras.",
+      cors,
+    );
+  }
+  return respostaJson(
+    { ok: true, termo, descricao, provedor: visao.provedor, modelo: visao.modelo },
+    200,
+    cors,
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Entrada
 // ---------------------------------------------------------------------------
@@ -399,13 +453,13 @@ export function criarHandler(deps = {}) {
           cors.cabecalhos,
         );
       }
-      if (url.pathname === "/api/busca-ia" || url.pathname === "/api/vetorial") {
+      if (["/api/busca-ia", "/api/vetorial", "/api/foto-busca"].includes(url.pathname)) {
         if (request.method !== "POST") {
           return respostaErro(405, "metodo_nao_permitido", "Método não permitido aqui.", cors.cabecalhos);
         }
-        return url.pathname === "/api/busca-ia"
-          ? await tratarBuscaIa(request, env, depsPedido, cors.cabecalhos)
-          : await tratarVetorial(request, env, depsPedido, cors.cabecalhos);
+        if (url.pathname === "/api/busca-ia") return await tratarBuscaIa(request, env, depsPedido, cors.cabecalhos);
+        if (url.pathname === "/api/vetorial") return await tratarVetorial(request, env, depsPedido, cors.cabecalhos);
+        return await tratarFotoBusca(request, env, depsPedido, cors.cabecalhos);
       }
       return respostaErro(404, "nao_encontrado", "Este endereço não existe.", cors.cabecalhos);
     } catch (erro) {

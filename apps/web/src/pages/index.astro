@@ -16,19 +16,26 @@ import { jsonLdPlataforma } from '../lib/seo';
   <header class="hero">
     <div class="hero-inner">
       <div class="topo-barra">
-        <span class="topo-icone" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+        <button type="button" class="topo-icone" id="btn-casa" aria-label="Voltar à tela inicial"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></svg></button>
         <span class="topo-direita">
-          <button type="button" class="topo-tema" id="btn-tema" aria-label="Alternar modo escuro/claro"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5Z"/></svg></button>
-          <span class="topo-avatar" aria-hidden="true">P</span>
+          <button type="button" class="topo-tema" id="btn-tema" aria-label="Alternar modo escuro/claro" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5Z"/></svg></button>
+          <span class="avatar-wrap">
+            <button type="button" class="topo-avatar" id="btn-avatar" aria-label="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-avatar">P</button>
+            <span class="menu-avatar" id="menu-avatar" role="menu" hidden>
+              <button type="button" role="menuitem" id="menu-guardados">Guardados</button>
+              <a role="menuitem" href={`${import.meta.env.BASE_URL}registar/`}>Registar negócio</a>
+              <a role="menuitem" href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a>
+              <a role="menuitem" href={`${import.meta.env.BASE_URL}termos/`}>Termos</a>
+            </span>
+          </span>
         </span>
       </div>
       <div class="logo-grande" aria-label="PRODUTO (nome temporário)"><span class="lg1">P</span><span class="lg2">R</span><span class="lg3">O</span><span class="lg4">D</span><span class="lg5">U</span><span class="lg6">T</span><span class="lg7">O</span></div>
       <p class="logo-sub">Negócios locais de Luanda · nome temporário</p>
       <h1 class="sr-only">O que procuras em Luanda?</h1>
-      {/* Barra de pesquisa em pílula (padrão Discover adaptado):
-          lupa à esquerda, microfone (voz real) e câmara à direita.
-          A câmara é só visual por agora — foto-busca é funcionalidade
-          futura e o botão diz isso, não finge procurar por foto. */}
+      {/* Barra de pesquisa em pílula de vidro: lupa, microfone (voz
+          real), câmara (foto-busca real via Worker) e sugestões do
+          catálogo enquanto escreve. */}
       <form class="cartao-busca" id="form-busca" role="search">
         <label class="sr-only" for="campo-busca">
           Pesquisar por produto, serviço ou loja
@@ -44,6 +51,8 @@ import { jsonLdPlataforma } from '../lib/seo';
             placeholder="Pesquisa em Luanda"
             autocomplete="off"
             enterkeyhint="search"
+            role="combobox" aria-expanded="false" aria-controls="sugestoes"
+            aria-autocomplete="list"
           />
           <button type="button" class="btn-icone btn-limpar" id="btn-limpar" aria-label="Limpar pesquisa" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
           <span class="busca-sep" aria-hidden="true"></span>
@@ -55,8 +64,7 @@ import { jsonLdPlataforma } from '../lib/seo';
             </svg>
           </button>
           <button type="button" class="btn-icone btn-camara" id="btn-camara"
-            aria-label="Pesquisar por foto (ainda não disponível)" aria-expanded="false"
-            aria-controls="estado-foto" title="Pesquisar por foto (em breve)">
+            aria-label="Pesquisar por foto" title="Pesquisar por foto">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"></path>
               <circle cx="12" cy="13.5" r="3.5"></circle>
@@ -64,11 +72,10 @@ import { jsonLdPlataforma } from '../lib/seo';
           </button>
           <button type="submit" class="btn-procurar">Procurar</button>
         </div>
+        <ul class="sugestoes" id="sugestoes" role="listbox" aria-label="Sugestões do catálogo" hidden></ul>
         <p class="estado-voz" id="estado-voz" aria-live="polite"></p>
-        <p class="estado-foto" id="estado-foto" role="status" hidden>
-          Pesquisar por foto ainda não está disponível — estamos a
-          preparar essa função. Por agora escreve ou fala o que procuras.
-        </p>
+        <p class="estado-foto" id="estado-foto" role="status" aria-live="polite" hidden></p>
+        <input type="file" id="campo-foto" accept="image/jpeg,image/png,image/webp" capture="environment" hidden aria-label="Escolher foto do produto" />
       </form>
       {/* Honestidade sem faixa: nota pequena enquanto os dados forem
           de exemplo; o script esconde-a quando houver negócios reais. */}
@@ -88,6 +95,10 @@ import { jsonLdPlataforma } from '../lib/seo';
       <button type="button" data-sep="imagens">Imagens</button>
       <button type="button" data-sep="videos">Vídeos</button>
     </nav>
+    <section class="modo-ia" id="modo-ia" hidden aria-label="Modo IA">
+      <p class="visao-rotulo">✦ Modo IA</p>
+      <div id="modo-ia-corpo" aria-live="polite"></div>
+    </section>
     <section class="visao-ia" id="visao-ia" hidden aria-label="Visão geral da IA">
       <p class="visao-rotulo">✦ Visão geral IA</p>
       <h2 class="visao-titulo" id="visao-titulo"></h2>
@@ -100,9 +111,26 @@ import { jsonLdPlataforma } from '../lib/seo';
       <h2>As pessoas também perguntam</h2>
       <div id="perguntas-lista"></div>
     </section>
-    <section class="grelha-sec" id="grelha-sec" hidden aria-label="Produtos em destaque">
-      <h2>Produtos</h2>
+    <section class="grelha-sec" id="grelha-sec" hidden aria-label="Produtos">
+      <div class="grelha-topo">
+        <h2>Produtos</h2>
+        <label class="ordenar" id="ordenar-wrap" hidden>Ordenar
+          <select id="ordenar-produtos" aria-label="Ordenar produtos">
+            <option value="relevancia">Relevância</option>
+            <option value="preco-asc">Preço: mais barato</option>
+            <option value="preco-desc">Preço: mais caro</option>
+          </select>
+        </label>
+      </div>
       <div class="grelha" id="grelha"></div>
+    </section>
+    <section class="grelha-sec" id="imagens-sec" hidden aria-label="Imagens">
+      <h2>Imagens</h2>
+      <div class="grelha" id="imagens-grelha"></div>
+    </section>
+    <section class="videos-sec" id="videos-sec" hidden aria-label="Vídeos">
+      <h2>Vídeos</h2>
+      <div id="videos-lista"></div>
     </section>
     <section class="relacionadas" id="relacionadas" hidden aria-label="Pesquisas relacionadas">
       <h2>As pessoas também pesquisam</h2>
@@ -136,6 +164,22 @@ import { jsonLdPlataforma } from '../lib/seo';
     </section>
   </main>
 
+  <dialog class="dialogo" id="dialogo-guardados" aria-labelledby="guardados-titulo">
+    <div class="dialogo-topo">
+      <h2 id="guardados-titulo">Guardados</h2>
+      <button type="button" class="dialogo-fechar" id="guardados-fechar" aria-label="Fechar guardados">✕</button>
+    </div>
+    <p class="nota">Guardados só neste telemóvel, sem conta.</p>
+    <div id="guardados-lista"></div>
+  </dialog>
+  <dialog class="dialogo" id="dialogo-imagem" aria-labelledby="imagem-titulo">
+    <div class="dialogo-topo">
+      <h2 id="imagem-titulo">Produto</h2>
+      <button type="button" class="dialogo-fechar" id="imagem-fechar" aria-label="Fechar imagem">✕</button>
+    </div>
+    <div id="imagem-corpo"></div>
+  </dialog>
+
   <footer class="rodape rodape-minimo">
     <nav aria-label="Ligações">
       <a href={`${import.meta.env.BASE_URL}registar/`}>Registar negócio</a> ·
@@ -148,10 +192,18 @@ import { jsonLdPlataforma } from '../lib/seo';
     import { carregarCatalogo, formatarKz } from '../lib/catalogo';
     import { Buscador, extrairIntencao } from '../lib/busca';
     import { criarBuscaVoz } from '../lib/voz';
-    import { cartaoGrelha, capaCartao, escapar, resultadoLista } from '../lib/render';
-    import { perguntarAssistente } from '../lib/assistente';
+    import {
+      cartaoGrelha, cartaoImagem, cartaoNegocio, capaCartao, escapar,
+      resultadoLista, videoNegocio,
+    } from '../lib/render';
+    import { perguntarAssistente, urlWorker } from '../lib/assistente';
     import { registarBuscaAgregada } from '../lib/registo-busca';
+    import { sugestoesDoCatalogo } from '../lib/sugestoes';
+    import { negociosComVideo, negociosUnicos, ordenarProdutos, type OrdemProdutos } from '../lib/resultados';
+    import { dimensoesAlvo, interpretarRespostaFoto, mensagemErroFoto, validarFoto } from '../lib/foto-busca';
+    import { lerGuardados, removerGuardado } from '../lib/guardar';
     import type { Resultado } from '../lib/busca';
+    import type { Negocio } from '../lib/tipos';
 
     const campo = document.getElementById('campo-busca') as HTMLInputElement;
     const feed = document.getElementById('feed')!;
@@ -163,23 +215,31 @@ import { jsonLdPlataforma } from '../lib/seo';
     const btnLimpar = document.getElementById('btn-limpar') as HTMLButtonElement;
     const separadores = document.getElementById('separadores')!;
     const visaoIa = document.getElementById('visao-ia')!;
+    const modoIa = document.getElementById('modo-ia')!;
+    const modoIaCorpo = document.getElementById('modo-ia-corpo')!;
     const listaRes = document.getElementById('lista-resultados')!;
     const perguntasSec = document.getElementById('perguntas')!;
     const grelhaSec = document.getElementById('grelha-sec')!;
+    const imagensSec = document.getElementById('imagens-sec')!;
+    const videosSec = document.getElementById('videos-sec')!;
     const relacionadasSec = document.getElementById('relacionadas')!;
+    const ordenarWrap = document.getElementById('ordenar-wrap')!;
+    const ordenarSel = document.getElementById('ordenar-produtos') as HTMLSelectElement;
     let ultimosResultados: Resultado[] = [];
     let ultimaConsulta = '';
+    let abaAtual = 'todos';
+    let catalogoNegocios: Negocio[] = [];
 
     let buscador: Buscador | null = null;
     let posicao: { latitude: number; longitude: number } | null = null;
     let ultimoResumo = '';
 
     const pronto = carregarCatalogo().then((catalogo) => {
+      catalogoNegocios = catalogo.negocios;
       buscador = new Buscador(catalogo.negocios);
       if (catalogo.fonte === 'supabase' && catalogo.negocios.some((n) => !n.exemplo)) {
         aviso.hidden = true;
       }
-      // Se a pessoa chegou com ?q= (partilha de link), pesquisa já.
       const q = new URLSearchParams(location.search).get('q');
       if (q) { campo.value = q; void pesquisar(); }
     });
@@ -213,6 +273,96 @@ import { jsonLdPlataforma } from '../lib/seo';
         : 'Sem localização: a mostrar resultados de toda Luanda. Podes dizer o bairro, por exemplo “barbearia em Viana”.';
     }
 
+    function ligarRelacionadas(raiz: ParentNode) {
+      raiz.querySelectorAll<HTMLButtonElement>('[data-rel]').forEach((b) =>
+        b.addEventListener('click', () => {
+          campo.value = b.dataset.rel ?? '';
+          void pesquisar();
+          window.scrollTo({ top: 0 });
+        }));
+    }
+
+    // ---- Modo IA: resposta do assistente com fontes reais + seguimentos ----
+    let modoIaConsulta = '';
+    async function mostrarModoIa() {
+      if (!ultimaConsulta) return;
+      if (modoIaConsulta === ultimaConsulta && modoIaCorpo.innerHTML) return;
+      modoIaConsulta = ultimaConsulta;
+      modoIaCorpo.innerHTML = '<p class="modo-ia-espera">A pensar com o catálogo…</p>';
+      const resposta = await perguntarAssistente(ultimaConsulta, ultimosResultados, { posicao });
+      if (modoIaConsulta !== ultimaConsulta) return;
+      const fontes = resposta.resultados.slice(0, 5).map((r) =>
+        `<li><a href="negocio/${encodeURIComponent(r.negocio.slug)}/">${escapar(r.negocio.nome)}</a> — ${escapar(r.produto.nome)}, ${escapar(formatarKz(r.produto.precoKz))}${r.negocio.bairro ? ` (${escapar(r.negocio.bairro)})` : ''}</li>`).join('');
+      const seguimentos = [...new Set([
+        ...resposta.sugestoes,
+        `${ultimaConsulta} mais barato`,
+        `${ultimaConsulta} perto de mim`,
+      ])].slice(0, 4);
+      modoIaCorpo.innerHTML = `
+        <p class="modo-ia-resposta">${escapar(resposta.resumo)}</p>
+        ${fontes ? `<h3>Fontes no catálogo</h3><ul class="modo-ia-fontes">${fontes}</ul>` : ''}
+        <h3>Continuar a conversa</h3>
+        <div class="seguimentos">${seguimentos.map((s) =>
+          `<button type="button" data-rel="${escapar(s)}">${escapar(s)}</button>`).join('')}</div>`;
+      ligarRelacionadas(modoIaCorpo);
+    }
+
+    // ---- Abas: cada uma com a sua vista ----
+    function mostrarAba(sep: string) {
+      abaAtual = sep;
+      separadores.querySelectorAll<HTMLButtonElement>('button').forEach((x) => {
+        const ativo = x.dataset.sep === sep;
+        x.classList.toggle('ativo', ativo);
+        if (ativo) x.setAttribute('aria-current', 'page');
+        else x.removeAttribute('aria-current');
+      });
+      const tem = ultimosResultados.length > 0;
+      modoIa.hidden = sep !== 'ia';
+      visaoIa.hidden = !(sep === 'todos') || !tem;
+      listaRes.hidden = !['todos', 'negocios'].includes(sep);
+      perguntasSec.hidden = sep !== 'todos';
+      relacionadasSec.hidden = sep !== 'todos';
+      grelhaSec.hidden = !['todos', 'produtos'].includes(sep) || !tem;
+      imagensSec.hidden = sep !== 'imagens' || !tem;
+      videosSec.hidden = sep !== 'videos';
+      ordenarWrap.hidden = sep !== 'produtos';
+      feed.hidden = true;
+
+      if (sep === 'ia') void mostrarModoIa();
+      if (sep === 'negocios') {
+        listaRes.innerHTML = tem
+          ? `<div class="feed">${negociosUnicos(ultimosResultados).map(cartaoNegocio).join('')}</div>`
+          : `<div class="vazio"><strong>Sem negócios.</strong><br/>${escapar(ultimoResumo)}</div>`;
+      } else if (sep === 'todos') {
+        listaRes.innerHTML = tem
+          ? ultimosResultados.map(resultadoLista).join('')
+          : `<div class="vazio"><strong>Sem resultados.</strong><br/>${escapar(ultimoResumo)}</div>`;
+      }
+      if (sep === 'produtos' || sep === 'todos') {
+        const ordem = (sep === 'produtos' ? ordenarSel.value : 'relevancia') as OrdemProdutos;
+        document.getElementById('grelha')!.innerHTML =
+          ordenarProdutos(ultimosResultados, ordem).map(cartaoGrelha).join('');
+      }
+      if (sep === 'imagens') {
+        document.getElementById('imagens-grelha')!.innerHTML =
+          ultimosResultados.map(cartaoImagem).join('');
+      }
+      if (sep === 'videos') {
+        const comVideo = negociosComVideo(ultimosResultados);
+        const blocos = comVideo.map((n) => {
+          const bloco = videoNegocio(n);
+          return bloco
+            ? `<article class="video-cartao"><h3><a href="negocio/${encodeURIComponent(n.slug)}/">${escapar(n.nome)}</a></h3>${bloco}</article>`
+            : '';
+        }).filter(Boolean).join('');
+        document.getElementById('videos-lista')!.innerHTML = blocos ||
+          `<div class="vazio"><strong>Ainda sem vídeos.</strong><br/>Os negócios encontrados ainda não publicaram vídeos aqui. Tens um negócio? <a href="registar/">Regista-o grátis</a> e a equipa pode juntar o teu vídeo.</div>`;
+      }
+    }
+    separadores.querySelectorAll<HTMLButtonElement>('[data-sep]').forEach((b) =>
+      b.addEventListener('click', () => mostrarAba(b.dataset.sep ?? 'todos')));
+    ordenarSel.addEventListener('change', () => mostrarAba('produtos'));
+
     async function pesquisar(consultaDada?: string): Promise<{ consulta: string; resultados: Resultado[] }> {
       await pronto;
       if (!buscador) return { consulta: '', resultados: [] };
@@ -233,52 +383,41 @@ import { jsonLdPlataforma } from '../lib/seo';
       detalhe.textContent = consulta && filtros.length ? `Filtro: ${filtros.join(' · ')}` : '';
       btnOuvir.hidden = !consulta || !('speechSynthesis' in window);
       ultimosResultados = resultados; ultimaConsulta = consulta;
+      modoIaConsulta = '';
       btnLimpar.hidden = !consulta;
       document.body.classList.toggle('pesquisando', Boolean(consulta));
+      esconderSugestoes();
       if (!consulta) {
-        separadores.hidden = visaoIa.hidden = listaRes.hidden = true;
-        perguntasSec.hidden = grelhaSec.hidden = relacionadasSec.hidden = true;
+        separadores.hidden = true;
+        modoIa.hidden = visaoIa.hidden = listaRes.hidden = true;
+        perguntasSec.hidden = grelhaSec.hidden = imagensSec.hidden = true;
+        videosSec.hidden = relacionadasSec.hidden = true;
         feed.hidden = true;
         feed.innerHTML = '';
       } else {
         separadores.hidden = false;
-        feed.hidden = true;
-        // Visão geral IA: título = termo, imagem do 1.º resultado, texto = resumo real
-        visaoIa.hidden = !resultados.length;
         if (resultados.length) {
-          document.getElementById('visao-titulo')!.textContent =
-            resultados[0].produto.nome;
+          document.getElementById('visao-titulo')!.textContent = resultados[0].produto.nome;
           document.getElementById('visao-imagem')!.innerHTML =
             capaCartao(resultados[0].negocio, resultados[0].produto);
           document.getElementById('visao-texto')!.textContent = ultimoResumo;
         }
-        listaRes.hidden = false;
-        listaRes.innerHTML = resultados.length
-          ? resultados.map(resultadoLista).join('')
-          : `<div class="vazio"><strong>Sem resultados.</strong><br/>${escapar(ultimoResumo)}</div>`;
-        // Perguntas relacionadas (acordeão) geradas do termo, respostas do catálogo
         const termo = consulta.replace(/\s+/g, ' ').trim();
         const perguntas = [
           [`Onde compro ${termo} em Luanda?`, ultimoResumo],
           [`Qual é o preço de ${termo}?`, resultados.length ? `A partir de ${formatarKz(Math.min(...resultados.map((r) => r.produto.precoKz ?? Infinity)))} nos negócios encontrados.` : 'Ainda sem preços no catálogo para esta procura.'],
           [`Como falo com a loja?`, 'Toca em “Conversar WhatsApp” no resultado e fala directamente com o negócio.'],
         ];
-        perguntasSec.hidden = false;
         document.getElementById('perguntas-lista')!.innerHTML = perguntas.map(([q, a]) =>
           `<details class="pergunta"><summary>${escapar(q)}<span aria-hidden="true">⌄</span></summary><p>${escapar(a)}</p></details>`).join('');
-        grelhaSec.hidden = !resultados.length;
-        document.getElementById('grelha')!.innerHTML = resultados.map(cartaoGrelha).join('');
         const rel = [...new Set(resultados.flatMap((r) => [r.produto.nome, `${r.negocio.categoria} em ${r.negocio.bairro ?? 'Luanda'}`, `${termo} mais barato`]))].slice(0, 6);
-        relacionadasSec.hidden = !rel.length;
         document.getElementById('relacionadas-lista')!.innerHTML = rel.map((t) =>
           `<button type="button" class="relacionada" data-rel="${escapar(t)}"><span>${escapar(t)}</span><span class="rel-lupa" aria-hidden="true">⌕</span></button>`).join('');
-        document.querySelectorAll<HTMLButtonElement>('[data-rel]').forEach((b) =>
-          b.addEventListener('click', () => { campo.value = b.dataset.rel ?? ''; void pesquisar(); window.scrollTo({ top: 0 }); }));
+        ligarRelacionadas(relacionadasSec);
+        mostrarAba(abaAtual);
       }
       const url = consulta ? `?q=${encodeURIComponent(consulta)}` : location.pathname;
       history.replaceState(null, '', url);
-      // Registo agregado (consulta normalizada + nº de resultados, sem
-      // dados pessoais); falha em silêncio se o servidor recusar.
       if (consulta) void registarBuscaAgregada(consulta, resultados.length);
       return { consulta, resultados };
     }
@@ -287,21 +426,115 @@ import { jsonLdPlataforma } from '../lib/seo';
       e.preventDefault();
       void pesquisar();
     });
-    // Câmara: foto-busca é funcionalidade futura. O botão só mostra o
-    // aviso honesto — não abre câmara nem finge procurar por foto.
+
+    // ---- Sugestões enquanto escreve (catálogo real) ----
+    const listaSugestoes = document.getElementById('sugestoes') as HTMLUListElement;
+    let sugestaoAtiva = -1;
+    function esconderSugestoes() {
+      listaSugestoes.hidden = true;
+      listaSugestoes.innerHTML = '';
+      sugestaoAtiva = -1;
+      campo.setAttribute('aria-expanded', 'false');
+      campo.removeAttribute('aria-activedescendant');
+    }
+    function mostrarSugestoes() {
+      const sugestoes = sugestoesDoCatalogo(catalogoNegocios, campo.value);
+      if (!sugestoes.length) { esconderSugestoes(); return; }
+      sugestaoAtiva = -1;
+      listaSugestoes.innerHTML = sugestoes.map((s, i) =>
+        `<li role="option" id="sugestao-${i}" aria-selected="false" data-texto="${escapar(s.texto)}">
+           <span>${escapar(s.texto)}</span>
+           <small>${escapar(s.tipo)}${s.detalhe ? ` · ${escapar(s.detalhe)}` : ''}</small>
+         </li>`).join('');
+      listaSugestoes.hidden = false;
+      campo.setAttribute('aria-expanded', 'true');
+      listaSugestoes.querySelectorAll<HTMLLIElement>('li').forEach((li) =>
+        li.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          campo.value = li.dataset.texto ?? '';
+          void pesquisar();
+        }));
+    }
+    campo.addEventListener('input', () => {
+      btnLimpar.hidden = !campo.value;
+      mostrarSugestoes();
+    });
+    campo.addEventListener('keydown', (e) => {
+      const itens = [...listaSugestoes.querySelectorAll<HTMLLIElement>('li')];
+      if (listaSugestoes.hidden || !itens.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        sugestaoAtiva = e.key === 'ArrowDown'
+          ? Math.min(itens.length - 1, sugestaoAtiva + 1)
+          : Math.max(-1, sugestaoAtiva - 1);
+        itens.forEach((li, i) => {
+          li.classList.toggle('ativa', i === sugestaoAtiva);
+          li.setAttribute('aria-selected', String(i === sugestaoAtiva));
+        });
+        if (sugestaoAtiva >= 0) campo.setAttribute('aria-activedescendant', `sugestao-${sugestaoAtiva}`);
+        else campo.removeAttribute('aria-activedescendant');
+      } else if (e.key === 'Enter' && sugestaoAtiva >= 0) {
+        e.preventDefault();
+        campo.value = itens[sugestaoAtiva]!.dataset.texto ?? campo.value;
+        void pesquisar();
+      } else if (e.key === 'Escape') {
+        esconderSugestoes();
+      }
+    });
+    campo.addEventListener('blur', () => setTimeout(esconderSugestoes, 150));
+
+    // ---- Câmara: foto-busca real (comprime, Worker identifica, descarta) ----
     const btnCamara = document.getElementById('btn-camara') as HTMLButtonElement;
+    const campoFoto = document.getElementById('campo-foto') as HTMLInputElement;
     const estadoFoto = document.getElementById('estado-foto')!;
-    btnCamara.addEventListener('click', () => {
-      const abrir = estadoFoto.hidden;
-      estadoFoto.hidden = !abrir;
-      btnCamara.setAttribute('aria-expanded', String(abrir));
-      if (abrir) campo.focus();
+    function mostrarEstadoFoto(texto: string) {
+      estadoFoto.textContent = texto;
+      estadoFoto.hidden = !texto;
+    }
+    btnCamara.addEventListener('click', () => campoFoto.click());
+    campoFoto.addEventListener('change', () => {
+      const ficheiro = campoFoto.files?.[0];
+      campoFoto.value = '';
+      if (!ficheiro) return;
+      void (async () => {
+        const erro = validarFoto(ficheiro);
+        if (erro) { mostrarEstadoFoto(erro); return; }
+        btnCamara.disabled = true;
+        btnCamara.setAttribute('aria-busy', 'true');
+        mostrarEstadoFoto('A identificar o produto na foto… a foto não fica guardada.');
+        try {
+          const bitmap = await createImageBitmap(ficheiro);
+          const alvo = dimensoesAlvo(bitmap.width, bitmap.height);
+          const tela = document.createElement('canvas');
+          tela.width = alvo.largura; tela.height = alvo.altura;
+          tela.getContext('2d')!.drawImage(bitmap, 0, 0, alvo.largura, alvo.altura);
+          bitmap.close();
+          const dataUrl = tela.toDataURL('image/jpeg', 0.82);
+          const resposta = await fetch(`${urlWorker()}/api/foto-busca`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ imagem: dataUrl }),
+            signal: AbortSignal.timeout(45000),
+          });
+          const dados: unknown = await resposta.json().catch(() => null);
+          const resultado = interpretarRespostaFoto(dados);
+          if (!resposta.ok || !resultado) {
+            mostrarEstadoFoto(mensagemErroFoto(dados));
+            return;
+          }
+          mostrarEstadoFoto(`Na foto parece ser: ${resultado.termo}. A pesquisar no catálogo…`);
+          campo.value = resultado.termo;
+          await pesquisar(resultado.termo);
+        } catch {
+          mostrarEstadoFoto('Não consegui enviar a foto agora. Verifica a ligação ou escreve o que procuras.');
+        } finally {
+          btnCamara.disabled = false;
+          btnCamara.removeAttribute('aria-busy');
+        }
+      })();
     });
 
-
-    // Assistente IA: busca local primeiro (candidatos reais do catálogo),
-    // depois o Worker ordena/resume; se falhar, resumo local. Os cartões
-    // mostrados são sempre os dados locais, nunca texto da IA.
+    // ---- Assistente IA (chat) com seguimentos clicáveis ----
     const chatRegisto = document.getElementById('chat-registo')!;
     const campoChat = document.getElementById('campo-chat') as HTMLInputElement;
     const btnChat = document.getElementById('btn-chat') as HTMLButtonElement;
@@ -310,9 +543,11 @@ import { jsonLdPlataforma } from '../lib/seo';
       div.className = `msg ${classe}`;
       div.innerHTML = `<p>${escapar(texto)}</p>` +
         (sugestoes.length
-          ? `<p class="sugestoes">Podes também tentar: ${sugestoes.map(escapar).join(' · ')}</p>`
+          ? `<div class="seguimentos">${sugestoes.map((s) =>
+              `<button type="button" data-rel="${escapar(s)}">${escapar(s)}</button>`).join('')}</div>`
           : '');
       chatRegisto.appendChild(div);
+      ligarRelacionadas(div);
       div.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return div;
     }
@@ -326,90 +561,181 @@ import { jsonLdPlataforma } from '../lib/seo';
       const espera = acrescentarMsg('msg-assistente', 'A procurar no catálogo…');
       btnChat.disabled = true;
       btnChat.setAttribute('aria-busy', 'true');
+      btnChat.textContent = 'A pensar…';
       void (async () => {
         try {
           const { resultados } = await pesquisar(pergunta);
           const resposta = await perguntarAssistente(pergunta, resultados, { posicao });
           if (resposta.resultados.length) {
-            listaRes.innerHTML = resposta.resultados.map(resultadoLista).join('');
-            document.getElementById('grelha')!.innerHTML = resposta.resultados.map(cartaoGrelha).join('');
+            ultimosResultados = resposta.resultados;
+            mostrarAba(abaAtual);
           }
           ultimoResumo = resposta.resumo;
           resumo.textContent = resposta.resumo;
           espera.remove();
           acrescentarMsg('msg-assistente', resposta.resumo, resposta.sugestoes);
+        } catch {
+          espera.remove();
+          acrescentarMsg('msg-assistente',
+            'Algo correu mal ao responder. Tenta outra vez, ou usa a barra de pesquisa acima.');
         } finally {
           btnChat.disabled = false;
           btnChat.removeAttribute('aria-busy');
+          btnChat.textContent = 'Perguntar';
           campoChat.focus();
         }
       })();
     });
 
+    // ---- Casa, limpar, tema ----
+    document.getElementById('btn-casa')!.addEventListener('click', () => {
+      campo.value = '';
+      fecharMenu();
+      void pesquisar('');
+      window.scrollTo({ top: 0 });
+      campo.focus();
+    });
     btnLimpar.addEventListener('click', () => {
       campo.value = ''; void pesquisar(''); campo.focus(); window.scrollTo({ top: 0 });
     });
-    campo.addEventListener('input', () => { btnLimpar.hidden = !campo.value; });
-    // Tema claro/escuro manual (guardado neste telemóvel)
     const btnTema = document.getElementById('btn-tema')!;
+    function sincronizarTema() {
+      const atual = document.documentElement.dataset.tema;
+      const escuro = atual ? atual === 'escuro' : matchMedia('(prefers-color-scheme: dark)').matches;
+      btnTema.setAttribute('aria-pressed', String(escuro));
+      btnTema.setAttribute('aria-label', escuro ? 'Mudar para modo claro' : 'Mudar para modo escuro');
+    }
     const temaGuardado = localStorage.getItem('produto-tema');
     if (temaGuardado) document.documentElement.dataset.tema = temaGuardado;
+    sincronizarTema();
     btnTema.addEventListener('click', () => {
       const atual = document.documentElement.dataset.tema;
       const escuro = atual ? atual === 'escuro' : matchMedia('(prefers-color-scheme: dark)').matches;
       const novo = escuro ? 'claro' : 'escuro';
       document.documentElement.dataset.tema = novo;
       localStorage.setItem('produto-tema', novo);
-    });
-    // Separadores: filtram a vista (sem inventar conteúdo de vídeo)
-    separadores.querySelectorAll<HTMLButtonElement>('[data-sep]').forEach((b) => {
-      b.addEventListener('click', () => {
-        separadores.querySelectorAll('button').forEach((x) => { x.classList.remove('ativo'); x.removeAttribute('aria-current'); });
-        b.classList.add('ativo'); b.setAttribute('aria-current', 'page');
-        const sep = b.dataset.sep;
-        visaoIa.hidden = !(sep === 'todos' || sep === 'ia') || !ultimosResultados.length;
-        listaRes.hidden = sep === 'imagens' || sep === 'videos';
-        grelhaSec.hidden = !(sep === 'todos' || sep === 'produtos' || sep === 'imagens') || !ultimosResultados.length;
-        perguntasSec.hidden = sep !== 'todos';
-        relacionadasSec.hidden = sep !== 'todos';
-        if (sep === 'videos') {
-          listaRes.hidden = false;
-          listaRes.innerHTML = '<div class="vazio"><strong>Vídeos em breve.</strong><br/>Os negócios ainda não publicam vídeos aqui. Vê os resultados em “Todos”.</div>';
-        }
-        if (sep === 'negocios') {
-          const vistos = new Set<string>();
-          listaRes.innerHTML = ultimosResultados.filter((r) => !vistos.has(r.negocio.slug) && vistos.add(r.negocio.slug)).map(resultadoLista).join('');
-        } else if (sep === 'todos' || sep === 'produtos') {
-          listaRes.innerHTML = ultimosResultados.map(resultadoLista).join('');
-        }
-      });
+      sincronizarTema();
     });
 
-    // Ouvir a resposta (síntese de voz do browser, sem custo).
+    // ---- Avatar: menu + Guardados ----
+    const btnAvatar = document.getElementById('btn-avatar')!;
+    const menuAvatar = document.getElementById('menu-avatar')!;
+    function fecharMenu() {
+      menuAvatar.hidden = true;
+      btnAvatar.setAttribute('aria-expanded', 'false');
+    }
+    btnAvatar.addEventListener('click', () => {
+      const abrir = menuAvatar.hidden;
+      menuAvatar.hidden = !abrir;
+      btnAvatar.setAttribute('aria-expanded', String(abrir));
+      if (abrir) menuAvatar.querySelector<HTMLElement>('button, a')?.focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (!menuAvatar.hidden && !(e.target as Element).closest('.avatar-wrap')) fecharMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menuAvatar.hidden) { fecharMenu(); btnAvatar.focus(); }
+    });
+
+    const dialogoGuardados = document.getElementById('dialogo-guardados') as HTMLDialogElement;
+    function desenharGuardados() {
+      const slugs = lerGuardados();
+      const caixa = document.getElementById('guardados-lista')!;
+      if (!slugs.length) {
+        caixa.innerHTML = '<p class="vazio">Ainda não guardaste nenhum negócio. Toca no marcador de um cartão para guardar aqui.</p>';
+        return;
+      }
+      caixa.innerHTML = slugs.map((slug) => {
+        const n = catalogoNegocios.find((x) => x.slug === slug);
+        const nome = n?.nome ?? slug;
+        const detalheTxt = n ? [n.categoria, n.bairro].filter(Boolean).join(' · ') : 'Já não está no catálogo';
+        return `<div class="guardado-item">
+          <span><a href="negocio/${encodeURIComponent(slug)}/">${escapar(nome)}</a><small>${escapar(detalheTxt)}</small></span>
+          <button type="button" data-remover-guardado="${escapar(slug)}">Remover</button>
+        </div>`;
+      }).join('');
+      caixa.querySelectorAll<HTMLButtonElement>('[data-remover-guardado]').forEach((b) =>
+        b.addEventListener('click', () => {
+          removerGuardado(b.dataset.removerGuardado ?? '');
+          desenharGuardados();
+        }));
+    }
+    document.getElementById('menu-guardados')!.addEventListener('click', async () => {
+      fecharMenu();
+      await pronto;
+      desenharGuardados();
+      dialogoGuardados.showModal();
+    });
+    document.getElementById('guardados-fechar')!.addEventListener('click', () => dialogoGuardados.close());
+
+    // ---- Visualizador de imagens ----
+    const dialogoImagem = document.getElementById('dialogo-imagem') as HTMLDialogElement;
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as Element).closest?.('[data-imagem-abrir]') as HTMLElement | null;
+      if (!btn) return;
+      const d = btn.dataset;
+      document.getElementById('imagem-titulo')!.textContent = d.produto ?? 'Produto';
+      const acoes = [
+        d.whatsapp ? `<a class="acao-whatsapp" href="${escapar(d.whatsapp)}" target="_blank" rel="noopener noreferrer">Conversar WhatsApp</a>` : '',
+        !d.whatsapp && d.telefone ? `<a class="acao-whatsapp" href="${escapar(d.telefone)}">Ligar ${escapar(d.telefoneExibicao ?? '')}</a>` : '',
+        d.localizacao ? `<a class="acao-local" href="${escapar(d.localizacao)}" target="_blank" rel="noopener noreferrer">Localização</a>` : '',
+      ].join('');
+      document.getElementById('imagem-corpo')!.innerHTML = `
+        ${d.foto
+          ? `<img class="imagem-grande" src="${escapar(d.foto)}" alt="${escapar(d.produto ?? '')}" />`
+          : '<p class="vazio">Ainda sem foto real deste produto — a imagem do cartão é uma ilustração da categoria.</p>'}
+        <p class="preco">${escapar(d.preco ?? '')}</p>
+        <p><a href="negocio/${encodeURIComponent(d.slug ?? '')}/">${escapar(d.negocio ?? '')}</a></p>
+        <div class="acoes">${acoes}</div>`;
+      dialogoImagem.showModal();
+    });
+    document.getElementById('imagem-fechar')!.addEventListener('click', () => dialogoImagem.close());
+
+    // ---- Ouvir / parar a resposta ----
+    let aFalar = false;
+    function sincronizarOuvir() {
+      btnOuvir.textContent = aFalar ? 'Parar de ouvir' : 'Ouvir a resposta';
+      btnOuvir.setAttribute('aria-pressed', String(aFalar));
+    }
     btnOuvir.addEventListener('click', () => {
-      if (!ultimoResumo || !('speechSynthesis' in window)) return;
+      if (!('speechSynthesis' in window)) return;
+      if (aFalar) {
+        speechSynthesis.cancel();
+        aFalar = false;
+        sincronizarOuvir();
+        return;
+      }
+      if (!ultimoResumo) return;
       speechSynthesis.cancel();
       const fala = new SpeechSynthesisUtterance(ultimoResumo);
       fala.lang = 'pt-PT';
+      fala.onend = fala.onerror = () => { aFalar = false; sincronizarOuvir(); };
+      aFalar = true;
+      sincronizarOuvir();
       speechSynthesis.speak(fala);
     });
 
-    // Busca por voz (Web Speech API, pt-AO). A lógica de transcrição
-    // (interino/final, melhor alternativa, erros) vive em lib/voz +
-    // packages/busca e é testada em Node; sem suporte, a escrita continua.
+    // ---- Voz: tocar fala, tocar outra vez para ----
     const btnVoz = document.getElementById('btn-voz') as HTMLButtonElement;
     const voz = criarBuscaVoz({
-      aoOuvir: (texto) => { campo.value = texto; },
+      aoOuvir: (texto) => { campo.value = texto; btnLimpar.hidden = !texto; },
       aoTerminar: () => { estadoVoz.textContent = ''; void pesquisar(); },
       aoEstado: (mensagem) => { estadoVoz.textContent = mensagem; },
-      aoMudarEscuta: (aOuvir) => btnVoz.setAttribute('aria-pressed', String(aOuvir)),
+      aoMudarEscuta: (aOuvir) => {
+        btnVoz.setAttribute('aria-pressed', String(aOuvir));
+        btnVoz.setAttribute('aria-label', aOuvir ? 'Parar busca por voz' : 'Iniciar busca por voz');
+        if (aOuvir) estadoVoz.textContent = 'A ouvir… diz o que procuras. Toca outra vez para parar.';
+      },
     });
     if (!voz.disponivel) {
       btnVoz.disabled = true;
       btnVoz.title = 'Busca por voz não suportada neste browser';
       estadoVoz.textContent = 'Neste browser a busca por voz não está disponível. Escreve o que procuras.';
     } else {
-      btnVoz.addEventListener('click', () => voz.iniciar());
+      btnVoz.addEventListener('click', () => {
+        if (voz.aOuvir) voz.parar();
+        else voz.iniciar();
+      });
     }
   </script>
 </Base>

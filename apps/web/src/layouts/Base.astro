@@ -64,9 +64,45 @@ const imagemOg = urlAbsoluta('og-image.png');
     {jsonLd && <script type="application/ld+json" set:html={jsonLdScript(jsonLd)} />}
   </head>
   <body>
+    {/* Vídeo de fundo ambiente (mercado, Coverr — licença livre comercial
+        sem atribuição obrigatória; ver PROGRESSO.md). Atrás do vidro,
+        com véu por tema. Sem src inicial: o script só carrega se não
+        houver reduced-motion/transparency, Save-Data ou ligação lenta;
+        caso contrário fica o poster/gradiente. */}
+    <div class="fundo-video" aria-hidden="true">
+      <video id="video-fundo" muted loop playsinline preload="none"
+        poster={`${import.meta.env.BASE_URL}fundo/mercado-poster.jpg`}
+        data-src={`${import.meta.env.BASE_URL}fundo/mercado.mp4`}></video>
+      <div class="fundo-veu"></div>
+    </div>
     <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
     <slot />
+    <script is:inline>
+      // Tema guardado aplicado antes da primeira pintura (sem flash).
+      try {
+        const tema = localStorage.getItem('produto-tema');
+        if (tema === 'claro' || tema === 'escuro') document.documentElement.dataset.tema = tema;
+      } catch { /* storage bloqueado */ }
+    </script>
     <script>
+      // Vídeo de fundo: só carrega/toca quando é seguro para dados,
+      // bateria e acessibilidade; pausa com o separador oculto.
+      (() => {
+        const video = document.getElementById('video-fundo') as HTMLVideoElement | null;
+        if (!video) return;
+        const reduzMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduzTransparencia = matchMedia('(prefers-reduced-transparency: reduce)').matches;
+        const ligacao = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+        const pouparDados = Boolean(ligacao?.saveData) || /^(slow-2g|2g)$/.test(ligacao?.effectiveType ?? '');
+        if (reduzMovimento || reduzTransparencia || pouparDados) return;
+        video.src = video.dataset.src ?? '';
+        const tocar = () => { void video.play().catch(() => {}); };
+        tocar();
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) video.pause();
+          else tocar();
+        });
+      })();
       // Métricas do dono: conta cliques "Conversar WhatsApp" de forma
       // agregada e sem identificar ninguém (ver lib/metricas.ts).
       import { ligarMetricasWhatsApp } from '../lib/metricas';

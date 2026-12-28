@@ -37,11 +37,23 @@ export function criarBuscaVoz(opcoes: OpcoesVoz, ambiente: unknown = globalThis)
     | (new () => Record<string, unknown>)
     | null;
   let aOuvir = false;
+  let atual: Record<string, unknown> | null = null;
 
   return {
     disponivel: Reconhecimento !== null,
     get aOuvir() {
       return aOuvir;
+    },
+    /** Para a escuta (segundo toque no microfone). */
+    parar(): void {
+      if (!aOuvir || !atual) return;
+      try {
+        (atual.stop as () => void)();
+      } catch { /* já parou */ }
+      aOuvir = false;
+      atual = null;
+      opcoes.aoMudarEscuta(false);
+      opcoes.aoEstado('');
     },
     iniciar(): boolean {
       if (!Reconhecimento) {
@@ -52,6 +64,7 @@ export function criarBuscaVoz(opcoes: OpcoesVoz, ambiente: unknown = globalThis)
       }
       if (aOuvir) return false;
       const rec = new Reconhecimento();
+      atual = rec;
       rec.lang = 'pt-AO';
       rec.interimResults = true;
       rec.maxAlternatives = 3;
@@ -69,12 +82,14 @@ export function criarBuscaVoz(opcoes: OpcoesVoz, ambiente: unknown = globalThis)
       };
       rec.onend = () => {
         aOuvir = false;
+        atual = null;
         opcoes.aoMudarEscuta(false);
       };
       try {
         (rec.start as () => void)();
       } catch {
         aOuvir = false;
+        atual = null;
         opcoes.aoMudarEscuta(false);
         opcoes.aoEstado(mensagemErroVoz('aborted').mensagem);
         return false;

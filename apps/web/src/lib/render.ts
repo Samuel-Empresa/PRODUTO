@@ -9,6 +9,7 @@ import { estadoStock, rotuloStock } from './disponibilidade';
 import { telefoneDoNegocio } from './contato';
 import { linkPublicoSeguro } from './links';
 import { fotoSegura, temaCapa, type IconeCapa } from './capa';
+import { embedVideoSeguro } from './video';
 import type { Produto } from './tipos';
 
 // Promoção do dono, só se estiver a valer. Vai com data-promocao-ate
@@ -184,7 +185,7 @@ export function detalheNegocio(negocio: Negocio): string {
         </div>${mini}</div>
         ${p.descricao ? `<p class="descricao">${escapar(p.descricao)}</p>` : ''}
         ${p.condicoes ? `<p class="descricao"><strong>Condições:</strong> ${escapar(p.condicoes)}</p>` : ''}
-        ${waP ? `<div class="acoes" style="grid-template-columns:1fr"><a class="acao-whatsapp"${metricaWhatsApp(negocio)} href="${waP}" target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp com ${escapar(negocio.nome)} sobre ${escapar(p.nome)}">Conversar WhatsApp</a></div>` : ''}
+        ${waP ? `<div class="acoes" style="grid-template-columns:1fr"><a class="acao-whatsapp"${metricaWhatsApp(negocio)} href="${waP}" target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp com ${escapar(negocio.nome)} sobre ${escapar(p.nome)}">Conversar WhatsApp</a></div>` : tel ? `<div class="acoes" style="grid-template-columns:1fr"><a class="acao-whatsapp" href="${tel.link}" aria-label="Ligar para ${escapar(negocio.nome)} sobre ${escapar(p.nome)}">Ligar ${escapar(tel.exibicao)}</a></div>` : ''}
       </article>`;
     })
     .join('');
@@ -222,6 +223,7 @@ export function detalheNegocio(negocio: Negocio): string {
     </div></header>
     <main class="negocio-corpo" id="conteudo" tabindex="-1">
       <ul class="info-lista">${info}</ul>
+      ${videoNegocio(negocio)}
       ${linhaPromocao(negocio)}
       ${partilha}
       <h2>Produtos e serviços</h2>
@@ -285,5 +287,67 @@ export function cartaoGrelha(r: Resultado): string {
     <h3 class="grelha-titulo"><a href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">${escapar(produto.nome)}</a></h3>
     <p class="grelha-fonte">${escapar(negocio.nome)}${negocio.bairro ? ` · ${escapar(negocio.bairro)}` : ''}</p>
     <p class="grelha-meta">${escapar(formatarKz(produto.precoKz))}${rotuloStock(produto) ? ` · ${escapar(rotuloStock(produto)!)}` : ''}</p>
+  </article>`;
+}
+
+/** Vídeo real do negócio (YouTube-nocookie/Vimeo). Sem video_url
+ *  válido não há bloco nenhum — nunca um vídeo inventado. */
+export function videoNegocio(negocio: Negocio): string {
+  const video = embedVideoSeguro(negocio.videoUrl);
+  if (!video) return '';
+  return `<section class="video-negocio" aria-label="Vídeo de ${escapar(negocio.nome)}">
+      <div class="video-moldura"><iframe src="${escapar(video.embed)}" title="Vídeo de ${escapar(negocio.nome)}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    </section>`;
+}
+
+/** Cartão da aba Negócios: o negócio em si (sem duplicar produtos). */
+export function cartaoNegocio(negocio: Negocio): string {
+  const wa = linkWhatsApp(negocio);
+  const tel = telefoneDoNegocio(negocio);
+  const fonte = [negocio.categoria, negocio.bairro, negocio.municipio].filter(Boolean).join(' · ');
+  const nProdutos = negocio.produtos.length;
+  return `<article class="cartao">
+    ${capaCartao(negocio)}
+    <div class="cartao-corpo">
+      <h3 class="cartao-titulo"><a href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">${escapar(negocio.nome)}</a></h3>
+      <p class="cartao-fonte"><span>${escapar(fonte)}</span>${seloHorario(negocio)}</p>
+      ${negocio.descricao ? `<p class="descricao">${escapar(negocio.descricao)}</p>` : ''}
+      <p class="meta">${nProdutos === 1 ? '1 produto/serviço no catálogo' : `${nProdutos} produtos/serviços no catálogo`}</p>
+      ${linhaPromocao(negocio)}
+      <div class="acoes">
+        ${wa ? `<a class="acao-whatsapp"${metricaWhatsApp(negocio)} href="${wa}" target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp com ${escapar(negocio.nome)}">Conversar WhatsApp</a>` : tel ? `<a class="acao-whatsapp" href="${tel.link}" aria-label="Ligar para ${escapar(negocio.nome)}">Ligar ${escapar(tel.exibicao)}</a>` : `<a class="acao-saber" href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">Saber mais</a>`}
+        <a class="acao-local" href="${linkLocalizacao(negocio)}" target="_blank" rel="noopener noreferrer" aria-label="Ver localização de ${escapar(negocio.nome)} no mapa">Localização</a>
+      </div>
+      ${partilhaCartao(negocio)}
+    </div>
+  </article>`;
+}
+
+/** Cartão da aba Imagens: tocar abre o visualizador (data-imagem-*).
+ *  Sem foto real usa a ilustração da categoria, identificada como tal. */
+export function cartaoImagem(r: Resultado): string {
+  const { negocio, produto } = r;
+  const foto = fotoSegura(produto.fotoUrl) ?? fotoSegura(negocio.fotoUrl);
+  const tema = temaCapa(negocio.categoria, produto.nome);
+  const img = foto
+    ? `<span class="grelha-img"><img src="${escapar(foto)}" alt="" loading="lazy" decoding="async" /></span>`
+    : `<span class="grelha-img" style="background:linear-gradient(135deg,${tema.cores[0]},${tema.cores[1]})" aria-hidden="true">${iconeCapa(tema.icone, 52)}</span>`;
+  const wa = linkWhatsApp(negocio, produto);
+  const tel = telefoneDoNegocio(negocio);
+  return `<article class="grelha-cartao">
+    <button type="button" class="imagem-abrir" data-imagem-abrir
+      data-foto="${escapar(foto ?? '')}" data-produto="${escapar(produto.nome)}"
+      data-preco="${escapar(formatarKz(produto.precoKz))}" data-negocio="${escapar(negocio.nome)}"
+      data-slug="${escapar(negocio.slug)}" data-ilustracao="${foto ? '' : '1'}"
+      data-whatsapp="${escapar(wa ?? '')}" data-telefone="${escapar(tel?.link ?? '')}"
+      data-telefone-exibicao="${escapar(tel?.exibicao ?? '')}"
+      data-localizacao="${escapar(linkLocalizacao(negocio))}"
+      aria-label="Ver ${escapar(produto.nome)} de ${escapar(negocio.nome)}">
+      ${img}
+      ${foto ? '' : '<span class="imagem-selo">Ilustração</span>'}
+    </button>
+    <h3 class="grelha-titulo"><a href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">${escapar(produto.nome)}</a></h3>
+    <p class="grelha-fonte">${escapar(negocio.nome)}${negocio.bairro ? ` · ${escapar(negocio.bairro)}` : ''}</p>
+    <p class="grelha-meta">${escapar(formatarKz(produto.precoKz))}</p>
   </article>`;
 }

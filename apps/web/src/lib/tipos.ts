@@ -43,6 +43,8 @@ export interface Negocio {
   promocao?: string;
   /** prazo da promoção em ISO, se o dono definiu um */
   promocaoAte?: string;
+  /** vídeo real do negócio (YouTube/Vimeo; lib/video.ts valida o embed) */
+  videoUrl?: string;
   /** links públicos opcionais do dono (lib/links.ts valida) */
   termosUrl?: string;
   livroReclamacoesUrl?: string;

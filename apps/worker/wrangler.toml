@@ -28,3 +28,7 @@ KAFOX_BASE_URL = "https://api.kafox.dev/v1"
 #   npx wrangler secret put SUPABASE_URL
 #   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY  # need_cache; nunca no browser
 # Em desenvolvimento local: copiar .dev.vars.example para .dev.vars.
+# Modelos de visão gratuitos (pesquisa por foto), confirmados 2026-12-28:
+GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
+KAFOX_VISION_MODEL = "qwen/qwen3.8-27b (free)"
+OPENROUTER_VISION_MODEL = "google/gemma-4-31b-it:free"

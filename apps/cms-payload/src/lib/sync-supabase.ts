@@ -66,6 +66,7 @@ export function mapearNegocio(doc: Record<string, unknown>): Record<string, unkn
     // README — migração foto_url). Vai no payload simulado para ficar visível;
     // no envio real é retirada até a coluna existir (ver COLUNAS_EM_FALTA).
     foto_url: urlFoto(doc.fotoCapa) ?? null,
+    video_url: typeof doc.videoUrl === 'string' && doc.videoUrl.trim() ? doc.videoUrl.trim() : null,
     ativo: doc._status === 'published' && doc.estadoModeracao === 'aprovado',
     is_exemplo: false,
     updated_at: new Date().toISOString(),
@@ -94,7 +95,7 @@ export function mapearProduto(
 }
 
 /** Colunas que o painel já tem mas o Supabase ainda não (migração futura). */
-export const COLUNAS_EM_FALTA = ['foto_url'] as const
+export const COLUNAS_EM_FALTA = ['foto_url', 'video_url'] as const
 
 function semColunasEmFalta(dados: Record<string, unknown>): Record<string, unknown> {
   const copia = { ...dados }

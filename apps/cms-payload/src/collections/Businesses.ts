@@ -60,6 +60,12 @@ export const Businesses: CollectionConfig = {
       admin: { description: 'Foto principal do negócio (frente da loja, prateleiras…).' },
     },
     {
+      name: 'videoUrl',
+      type: 'text',
+      label: 'Vídeo do negócio (YouTube/Vimeo)',
+      admin: { description: 'Link do vídeo da loja. Só YouTube ou Vimeo aparecem na plataforma.' },
+    },
+    {
       name: 'galeria',
       type: 'upload',
       relationTo: 'media',

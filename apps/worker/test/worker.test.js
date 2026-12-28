@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { criarHandler } from "../src/index.js";
-import { interpretarRespostaIA, provedoresConfigurados } from "../src/provedores.js";
+import { interpretarRespostaIA, interpretarRespostaVisao, provedoresConfigurados, provedoresVisao } from "../src/provedores.js";
 import { criarLimitador, origensPermitidas } from "../src/seguranca.js";
 
 const CANDIDATOS = [
@@ -266,4 +266,52 @@ test("origensPermitidas: defeito só dev local", () => {
     "https://a.exemplo",
     "https://b.exemplo",
   ]);
+});
+
+test("foto-busca: identifica termo via visão (Groq primeiro), sem guardar foto", async () => {
+  let corpoEnviado;
+  const fetchImpl = async (url, opcoes) => {
+    corpoEnviado = JSON.parse(opcoes.body);
+    assert.match(url, /api\.groq\.com/);
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: '{"termo":"arroz branco","descricao":"Saco de arroz"}' } }],
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const handler = criarHandler({ fetchImpl, cache: null, log: () => {} });
+  const imagem = "data:image/jpeg;base64," + Buffer.from("foto-falsa").toString("base64");
+  const r = await handler(pedido("/api/foto-busca", { corpo: { imagem } }),
+    { GROQ_API_KEY: "chave-teste" });
+  assert.equal(r.status, 200);
+  const dados = await r.json();
+  assert.equal(dados.termo, "arroz branco");
+  assert.equal(dados.provedor, "groq");
+  // a imagem vai como image_url data URL para o modelo de visão
+  const parte = corpoEnviado.messages[1].content.find((c) => c.type === "image_url");
+  assert.equal(parte.image_url.url, imagem);
+});
+
+test("foto-busca: recusa formato errado e falha honesta sem provedor", async () => {
+  const handler = criarHandler({ fetchImpl: semRede, cache: null, log: () => {} });
+  const mau = await handler(pedido("/api/foto-busca", { corpo: { imagem: "data:image/gif;base64,AAAA" } }),
+    { GROQ_API_KEY: "chave-teste" });
+  assert.equal(mau.status, 400);
+  const semChave = await handler(pedido("/api/foto-busca",
+    { corpo: { imagem: "data:image/png;base64,iVBORw0KGgo=" } }), {});
+  assert.equal(semChave.status, 502);
+  assert.match((await semChave.json()).erro.mensagem, /Escreve ou fala/);
+});
+
+test("provedoresVisao: ordem Groq -> Kafox -> OpenRouter, modelos free", () => {
+  const lista = provedoresVisao({
+    OPENROUTER_API_KEY: "a", GROQ_API_KEY: "b", KAFOX_API_KEY: "c",
+  });
+  assert.deepEqual(lista.map((p) => p.nome), ["groq", "kafox", "openrouter"]);
+  assert.equal(lista[0].modelo, "qwen/qwen3.8-27b");
+  assert.match(lista[2].modelo, /:free$/);
+});
+
+test("interpretarRespostaVisao: JSON, bloco e lixo", () => {
+  assert.equal(interpretarRespostaVisao('{"termo":"telemóvel"}').termo, "telemóvel");
+  assert.equal(interpretarRespostaVisao('```json\n{"termo":"corte"}\n```').termo, "corte");
+  assert.equal(interpretarRespostaVisao("Não consigo ver nada nesta imagem.").termo, "");
 });

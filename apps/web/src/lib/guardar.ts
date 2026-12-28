@@ -67,10 +67,30 @@ function sincronizarBotoes(raiz: ParentNode, guardados: string[]): void {
   }
 }
 
+export const EVENTO_GUARDADOS = 'produto:guardados-mudou';
+
+/** Remove um guardado (lista Guardados do avatar) e avisa os botões. */
+export function removerGuardado(slug: string): string[] {
+  const lista = lerGuardados().filter((s) => s !== slug.trim());
+  try {
+    armazenamento()?.setItem(CHAVE_GUARDADOS, JSON.stringify(lista));
+  } catch { /* sem persistência */ }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(EVENTO_GUARDADOS));
+  }
+  return lista;
+}
+
 /** Liga os botões "Guardar" da página (delegação + observer). */
 export function ligarGuardar(raiz: Document = document): void {
   let guardados = lerGuardados();
   sincronizarBotoes(raiz, guardados);
+  if (typeof window !== 'undefined') {
+    window.addEventListener(EVENTO_GUARDADOS, () => {
+      guardados = lerGuardados();
+      sincronizarBotoes(raiz, guardados);
+    });
+  }
   raiz.addEventListener('click', (evento) => {
     const alvo = (evento.target as Element | null)?.closest?.('[data-guardar]');
     if (!alvo) return;
