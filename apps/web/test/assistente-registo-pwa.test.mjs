@@ -71,8 +71,8 @@ test("assistente: sem resultados diz que não encontrou, sem chamar o Worker", a
     fetchImpl: async () => { chamou = true; throw new Error("não devia chamar"); },
   });
   assert.equal(chamou, false);
-  assert.match(resposta.resumo, /Não encontrei nada no catálogo/);
-  assert.match(resposta.resumo, /reformular/);
+  assert.match(resposta.resumo, /Não encontrei nada para/);
+  assert.match(resposta.resumo, /Tenta outra palavra/);
   assert.match(resumoLocalAssistente("arroz", resultados), /750 Kz/);
 });
 

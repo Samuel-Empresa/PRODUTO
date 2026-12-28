@@ -10,11 +10,7 @@ import { CATEGORIAS, MUNICIPIOS_LUANDA } from '@produto/registo';
   <main class="negocio-corpo" id="conteudo" tabindex="-1">
     <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
     <h1>Registar o meu negócio</h1>
-    <p>Grátis. Preenche os dados básicos e nós tratamos da montra digital.
-       O registo entra como <strong>pendente</strong> e só aparece nas
-       procuras depois de aprovado pela equipa — nunca se aprova sozinho.
-       Nesta pré-visualização fica guardado neste telemóvel/computador
-       (a ligação ao servidor exige conta do dono — ver README).</p>
+    <p>Grátis. Pendente de aprovação. Por agora fica guardado neste aparelho.</p>
     <form id="form-registo" novalidate>
       <label>Nome do negócio *
         <input name="nome" required autocomplete="organization" aria-describedby="erro-nome" />
@@ -42,7 +38,7 @@ import { CATEGORIAS, MUNICIPIOS_LUANDA } from '@produto/registo';
         <small class="erro-campo" id="erro-whatsapp" role="alert" hidden></small>
       </label>
       <label>Descrição (opcional)
-        <textarea name="descricao" rows="3" maxlength="500" placeholder="O que vendes/fazes, em palavras simples." aria-describedby="erro-descricao"></textarea>
+        <textarea name="descricao" rows="3" maxlength="500" aria-describedby="erro-descricao"></textarea>
         <small class="erro-campo" id="erro-descricao" role="alert" hidden></small>
       </label>
       <label>NIF (opcional, nunca aparece publicamente)
@@ -61,7 +57,7 @@ import { CATEGORIAS, MUNICIPIOS_LUANDA } from '@produto/registo';
         <input name="preco" inputmode="decimal" placeholder="Ex.: 750" aria-describedby="erro-preco" />
         <small class="erro-campo" id="erro-preco" role="alert" hidden></small>
       </label>
-      <button type="submit" id="btn-registo">Enviar registo (fica pendente de aprovação)</button>
+      <button type="submit" id="btn-registo">Enviar registo</button>
       <p id="registo-ok" role="status" aria-live="polite"></p>
       <p id="registo-erro-geral" class="erro-campo" role="alert" hidden></p>
     </form>
@@ -119,11 +115,7 @@ import { CATEGORIAS, MUNICIPIOS_LUANDA } from '@produto/registo';
         // Entra sempre pendente e inativo: aprovação é da equipa.
         lista.push({ ...dados, status: 'pendente', ativo: false, criadoEm: new Date().toISOString() });
         localStorage.setItem('produto-registos', JSON.stringify(lista));
-        okEl.textContent =
-          'Registo recebido e pendente de aprovação. Obrigado! ' +
-          'Ficou guardado neste aparelho nesta pré-visualização; ' +
-          'quando a ligação ao servidor estiver ativa, a equipa confirma pelo WhatsApp ' +
-          dados.whatsappExibicao + '.';
+        okEl.textContent = 'Registo guardado neste aparelho. Pendente de aprovação.';
         form.reset();
         mostrarErros({});
       } catch {
@@ -132,7 +124,7 @@ import { CATEGORIAS, MUNICIPIOS_LUANDA } from '@produto/registo';
       } finally {
         btn.disabled = false;
         btn.removeAttribute('aria-busy');
-        btn.textContent = 'Enviar registo (fica pendente de aprovação)';
+        btn.textContent = 'Enviar registo';
       }
     });
   </script>

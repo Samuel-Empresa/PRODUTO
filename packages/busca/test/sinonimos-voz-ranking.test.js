@@ -155,7 +155,7 @@ test("voz: suporte e erros com fallback para escrita", () => {
   for (const codigo of ["not-allowed", "no-speech", "network", "audio-capture", "xpto"]) {
     const erro = mensagemErroVoz(codigo);
     assert.equal(erro.fallbackTexto, true, codigo);
-    assert.match(erro.mensagem, /escreve/i, codigo);
+    assert.ok(erro.mensagem.length > 0 && erro.mensagem.length <= 45, codigo);
   }
 });
 

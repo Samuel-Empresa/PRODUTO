@@ -13,11 +13,11 @@ export const MAX_LADO_FOTO = 1024;
 
 export function validarFoto(ficheiro: { type: string; size: number }): string | null {
   if (!(TIPOS_FOTO as readonly string[]).includes(ficheiro.type)) {
-    return 'Essa foto não serve: usa uma imagem JPG, PNG ou WebP.';
+    return 'Usa JPG, PNG ou WebP.';
   }
   if (ficheiro.size <= 0) return 'A foto está vazia. Tenta outra vez.';
   if (ficheiro.size > MAX_FOTO_BYTES) {
-    return 'A foto é demasiado grande (máximo 10 MB). Tira outra com menos qualidade.';
+    return 'Foto demasiado grande (máximo 10 MB).';
   }
   return null;
 }
@@ -65,5 +65,5 @@ export function mensagemErroFoto(dados: unknown): string {
       return erro.mensagem.trim().slice(0, 300);
     }
   }
-  return 'Não consegui identificar a foto agora. Escreve ou fala o que procuras.';
+  return 'Não consegui identificar a foto. Tenta outra vez.';
 }

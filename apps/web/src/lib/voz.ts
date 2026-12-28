@@ -58,7 +58,7 @@ export function criarBuscaVoz(opcoes: OpcoesVoz, ambiente: unknown = globalThis)
     iniciar(): boolean {
       if (!Reconhecimento) {
         opcoes.aoEstado(
-          'Neste browser a busca por voz não está disponível. Escreve o que procuras.',
+          'Voz não disponível neste browser.',
         );
         return false;
       }
@@ -70,7 +70,7 @@ export function criarBuscaVoz(opcoes: OpcoesVoz, ambiente: unknown = globalThis)
       rec.maxAlternatives = 3;
       aOuvir = true;
       opcoes.aoMudarEscuta(true);
-      opcoes.aoEstado('A ouvir… diz o que procuras.');
+      opcoes.aoEstado('A ouvir…');
 
       rec.onresult = (ev: unknown) => {
         const transcricao = extrairTranscricaoEvento(ev);

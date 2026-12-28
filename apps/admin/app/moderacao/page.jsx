@@ -19,7 +19,7 @@ export default function Moderacao() {
       : undefined;
     try {
       await moderarNegocio(negocio, acao, motivo);
-      setMensagem(`"${negocio.name}" ${acao === 'aprovar' ? 'aprovado e visível nas procuras' : 'recusado'}.`);
+      setMensagem(`"${negocio.name}" ${acao === 'aprovar' ? 'aprovado' : 'recusado'}.`);
       carregar();
     } catch (e) { setErro(e.message); }
   }
@@ -27,11 +27,9 @@ export default function Moderacao() {
   return (
     <>
       <h1>Moderação — registos pendentes</h1>
-      <p className="muted">Registos pendentes não aparecem publicamente.
-        Aprovar torna o negócio visível; recusar guarda o motivo.</p>
       {erro && <p className="erro">{erro}</p>}
       {mensagem && <p className="sucesso">{mensagem}</p>}
-      {negocios.length === 0 && <p>Sem registos pendentes. 🎉</p>}
+      {negocios.length === 0 && <p>Sem registos pendentes.</p>}
       {negocios.map((n) => (
         <div className="cartao" key={n.id}>
           <strong>{n.name}</strong>{n.is_exemplo ? ' (fictício)' : ''}<br />

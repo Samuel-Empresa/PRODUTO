@@ -10,10 +10,7 @@ const cartoes = negocios.flatMap((negocio) =>
 const semProdutos = negocios.filter((n) => n.produtos.length === 0);
 ---
 {negocios.some((n) => n.exemplo) && (
-  <div class="aviso-exemplo">
-    A mostrar <strong>dados fictícios de exemplo</strong> (negócios inventados)
-    para demonstrar o MVP. Quando houver negócios reais, aparecem aqui.
-  </div>
+  <div class="aviso-exemplo">Dados de exemplo fictícios.</div>
 )}
 <section class="feed" aria-label="Negócios">
   {cartoes.map((r) => <Fragment set:html={cartaoResultado(r)} />)}

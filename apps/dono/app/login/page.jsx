@@ -15,10 +15,7 @@ export default function Login() {
     return (
       <div className="cartao">
         <h1>Entrar</h1>
-        <p>Estás em <strong>modo demo</strong> (sem variáveis Supabase): não é
-        preciso login e os dados são fictícios. Para login real, define
-        NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY em
-        .env.local. Cada dono só vê os negócios da sua conta.</p>
+        <p className="muted">Modo demo — dados fictícios.</p>
       </div>
     );
   }

@@ -6,16 +6,13 @@
 // e supabase/migrations/0005_metricas_negocio.sql).
 import { useEffect, useState } from 'react';
 import { listarMetricasDoNegocio } from '../lib/dados.js';
-import { MODO_DEMO } from '../lib/supabase.js';
 
-function Linha({ rotulo, explicacao, contagem }) {
+function Linha({ rotulo, contagem }) {
   return (
     <p style={{ margin: '0.4rem 0' }}>
       <strong>{rotulo}:</strong>{' '}
       {contagem.ultimos7Dias} nos últimos 7 dias ·{' '}
       {contagem.ultimos30Dias} nos últimos 30 dias
-      <br />
-      <span className="muted">{explicacao}</span>
     </p>
   );
 }
@@ -36,30 +33,22 @@ export default function MetricasNegocio({ negocioId }) {
   return (
     <div className="cartao">
       <h2 style={{ marginTop: 0 }}>Como está o teu negócio</h2>
-      {MODO_DEMO && (
-        <p className="muted">
-          Números fictícios de demonstração — com o teu negócio real,
-          aqui aparecem as contagens verdadeiras.
-        </p>
-      )}
       {metricas === undefined && !indisponivel && (
-        <p className="muted">A carregar os números…</p>
+        <p className="muted">A carregar…</p>
       )}
       {indisponivel && (
         <p className="muted">
-          Os números ainda não estão disponíveis. Volta a tentar mais tarde.
+          Números indisponíveis. Tenta mais tarde.
         </p>
       )}
       {metricas && (
         <>
           <Linha
             rotulo="Contactos WhatsApp"
-            explicacao="Pessoas que tocaram em “Conversar WhatsApp” para falar contigo."
             contagem={metricas.whatsapp}
           />
           <Linha
             rotulo="Visualizações"
-            explicacao="Pessoas que abriram a página do teu negócio."
             contagem={metricas.visualizacao}
           />
           <p className="muted" style={{ marginBottom: 0 }}>

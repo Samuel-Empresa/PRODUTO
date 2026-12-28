@@ -219,7 +219,7 @@ export function detalheNegocio(negocio: Negocio): string {
       <p class="cartao-fonte negocio-fonte"><span class="avatar avatar-mini" style="background:${corAvatar(negocio.nome)}" aria-hidden="true">${escapar(iniciais(negocio.nome))}</span><span>${escapar([negocio.categoria, negocio.bairro, negocio.cidade].filter(Boolean).join(' · '))}</span>${selo}</p>
       <h1>${escapar(negocio.nome)}</h1>
       <p>${escapar(negocio.descricao ?? '')}</p>
-      ${negocio.exemplo ? '<p class="aviso-exemplo">Negócio fictício de exemplo — dados inventados para demonstrar o MVP.</p>' : ''}
+      ${negocio.exemplo ? '<p class="aviso-exemplo">Negócio fictício de exemplo.</p>' : ''}
     </div></header>
     <main class="negocio-corpo" id="conteudo" tabindex="-1">
       <ul class="info-lista">${info}</ul>
@@ -227,7 +227,7 @@ export function detalheNegocio(negocio: Negocio): string {
       ${linhaPromocao(negocio)}
       ${partilha}
       <h2>Produtos e serviços</h2>
-      <div class="catalogo">${produtos || '<p class="vazio">Este negócio ainda não tem produtos no catálogo.</p>'}</div>
+      <div class="catalogo">${produtos || '<p class="vazio">Sem produtos ainda.</p>'}</div>
       <div class="cta-fixo">
         ${wa ? `<a class="acao-whatsapp"${metricaWhatsApp(negocio)} href="${wa}" target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp com ${escapar(negocio.nome)}">Conversar WhatsApp</a>` : tel ? `<a class="acao-whatsapp" href="${tel.link}" aria-label="Ligar para ${escapar(negocio.nome)}">Ligar ${escapar(tel.exibicao)}</a>` : '<span></span>'}
         <a class="acao-local" style="background:#fff" href="${linkLocalizacao(negocio)}" target="_blank" rel="noopener noreferrer" aria-label="Ver localização de ${escapar(negocio.nome)} no mapa">Localização</a>
@@ -312,7 +312,7 @@ export function cartaoNegocio(negocio: Negocio): string {
       <h3 class="cartao-titulo"><a href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">${escapar(negocio.nome)}</a></h3>
       <p class="cartao-fonte"><span>${escapar(fonte)}</span>${seloHorario(negocio)}</p>
       ${negocio.descricao ? `<p class="descricao">${escapar(negocio.descricao)}</p>` : ''}
-      <p class="meta">${nProdutos === 1 ? '1 produto/serviço no catálogo' : `${nProdutos} produtos/serviços no catálogo`}</p>
+      <p class="meta">${nProdutos === 1 ? '1 produto/serviço' : `${nProdutos} produtos/serviços`}</p>
       ${linhaPromocao(negocio)}
       <div class="acoes">
         ${wa ? `<a class="acao-whatsapp"${metricaWhatsApp(negocio)} href="${wa}" target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp com ${escapar(negocio.nome)}">Conversar WhatsApp</a>` : tel ? `<a class="acao-whatsapp" href="${tel.link}" aria-label="Ligar para ${escapar(negocio.nome)}">Ligar ${escapar(tel.exibicao)}</a>` : `<a class="acao-saber" href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">Saber mais</a>`}

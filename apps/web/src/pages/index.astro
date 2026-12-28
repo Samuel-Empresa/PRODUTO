@@ -31,7 +31,6 @@ import { jsonLdPlataforma } from '../lib/seo';
         </span>
       </div>
       <div class="logo-grande" aria-label="PRODUTO (nome temporário)"><span class="lg1">P</span><span class="lg2">R</span><span class="lg3">O</span><span class="lg4">D</span><span class="lg5">U</span><span class="lg6">T</span><span class="lg7">O</span></div>
-      <p class="logo-sub">Negócios locais de Luanda · nome temporário</p>
       <h1 class="sr-only">O que procuras em Luanda?</h1>
       {/* Barra de pesquisa em pílula de vidro: lupa, microfone (voz
           real), câmara (foto-busca real via Worker) e sugestões do
@@ -146,11 +145,6 @@ import { jsonLdPlataforma } from '../lib/seo';
 
     <section class="assistente" aria-label="Pergunta ao assistente">
       <h2 id="assistente-titulo">Pergunta ao assistente</h2>
-      <p class="nota">
-        Escreve como falas com uma pessoa. O assistente responde só com
-        negócios e preços que estão no catálogo — se não houver, diz que
-        não encontrou, nunca inventa. Ex.: onde compro arroz barato no Sapú?
-      </p>
       <div class="chat-registo" id="chat-registo" role="log" aria-live="polite"
            aria-label="Conversa com o assistente"></div>
       <form id="form-chat">
@@ -256,20 +250,20 @@ import { jsonLdPlataforma } from '../lib/seo';
     function fraseResumo(consulta: string, resultados: Resultado[], relaxou: boolean, precoMax: number | null): string {
       if (!consulta) return '';
       if (!resultados.length) {
-        return `Não encontrámos nada para “${consulta}” ainda. Tenta outra palavra, por exemplo “arroz”, “barbearia” ou “telemóvel”.`;
+        return `Sem resultados para “${consulta}”.`;
       }
       const primeiro = resultados[0];
       const base = resultados.length === 1
-        ? `Encontrámos 1 opção: ${primeiro.produto.nome} na ${primeiro.negocio.nome}, por ${formatarKz(primeiro.produto.precoKz)}.`
-        : `Encontrámos ${resultados.length} opções. A primeira é ${primeiro.produto.nome} na ${primeiro.negocio.nome}, por ${formatarKz(primeiro.produto.precoKz)}.`;
+        ? `1 opção: ${primeiro.produto.nome} — ${primeiro.negocio.nome}, ${formatarKz(primeiro.produto.precoKz)}.`
+        : `${resultados.length} opções. Primeira: ${primeiro.produto.nome} — ${primeiro.negocio.nome}, ${formatarKz(primeiro.produto.precoKz)}.`;
       return relaxou && precoMax
-        ? `${base} Nada dentro de ${formatarKz(precoMax)}, por isso mostramos os preços mais próximos.`
+        ? `Nada até ${formatarKz(precoMax)}. ${base}`
         : base;
     }
 
     async function pedirPosicao(): Promise<void> {
       if (posicao || !('geolocation' in navigator)) return;
-      estadoVoz.textContent = 'A pedir a tua localização para ordenar por distância…';
+      estadoVoz.textContent = 'A pedir localização…';
       posicao = await new Promise((resolve) => {
         navigator.geolocation.getCurrentPosition(
           (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
@@ -279,7 +273,7 @@ import { jsonLdPlataforma } from '../lib/seo';
       });
       estadoVoz.textContent = posicao
         ? ''
-        : 'Sem localização: a mostrar resultados de toda Luanda. Podes dizer o bairro, por exemplo “barbearia em Viana”.';
+        : 'Sem localização — resultados de toda Luanda.';
     }
 
     function ligarRelacionadas(raiz: ParentNode) {
@@ -297,7 +291,7 @@ import { jsonLdPlataforma } from '../lib/seo';
       if (!ultimaConsulta) return;
       if (modoIaConsulta === ultimaConsulta && modoIaCorpo.innerHTML) return;
       modoIaConsulta = ultimaConsulta;
-      modoIaCorpo.innerHTML = '<p class="modo-ia-espera">A pensar com o catálogo…</p>';
+      modoIaCorpo.innerHTML = '<p class="modo-ia-espera">A pensar…</p>';
       const resposta = await perguntarAssistente(ultimaConsulta, ultimosResultados, { posicao });
       if (modoIaConsulta !== ultimaConsulta) return;
       const fontes = resposta.resultados.slice(0, 5).map((r) =>
@@ -313,7 +307,7 @@ import { jsonLdPlataforma } from '../lib/seo';
       modoIaCorpo.innerHTML = `
         <div class="modo-ia-resposta">${renderizarRespostaSegura(resposta.resumo)}</div>
         ${ehIa ? '' : '<p class="modo-ia-fonte-nota">Resumo do catálogo — a IA não respondeu agora.</p>'}
-        ${fontes ? `<h3 class="modo-ia-sub">Fontes no catálogo</h3><ul class="modo-ia-fontes">${fontes}</ul>` : ''}
+        ${fontes ? `<h3 class="modo-ia-sub">Fontes</h3><ul class="modo-ia-fontes">${fontes}</ul>` : ''}
         <h3 class="modo-ia-sub">Continuar a conversa</h3>
         <div class="seguimentos">${seguimentos.map((s) =>
           `<button type="button" data-rel="${escapar(s)}">${escapar(s)}</button>`).join('')}</div>`;
@@ -376,7 +370,7 @@ import { jsonLdPlataforma } from '../lib/seo';
             : '';
         }).filter(Boolean).join('');
         document.getElementById('videos-lista')!.innerHTML = blocos ||
-          `<div class="vazio"><strong>Ainda sem vídeos.</strong><br/>Os negócios encontrados ainda não publicaram vídeos aqui. Tens um negócio? <a href="registar/">Regista-o grátis</a> e a equipa pode juntar o teu vídeo.</div>`;
+          `<div class="vazio"><strong>Ainda sem vídeos.</strong><br/><a href="registar/">Registar negócio grátis</a></div>`;
       }
     }
     separadores.querySelectorAll<HTMLButtonElement>('[data-sep]').forEach((b) =>
@@ -426,8 +420,7 @@ import { jsonLdPlataforma } from '../lib/seo';
         const termo = consulta.replace(/\s+/g, ' ').trim();
         const perguntas = [
           [`Onde compro ${termo} em Luanda?`, ultimoResumo],
-          [`Qual é o preço de ${termo}?`, resultados.length ? `A partir de ${formatarKz(Math.min(...resultados.map((r) => r.produto.precoKz ?? Infinity)))} nos negócios encontrados.` : 'Ainda sem preços no catálogo para esta procura.'],
-          [`Como falo com a loja?`, 'Toca em “Conversar WhatsApp” no resultado e fala directamente com o negócio.'],
+          [`Qual é o preço de ${termo}?`, resultados.length ? `A partir de ${formatarKz(Math.min(...resultados.map((r) => r.produto.precoKz ?? Infinity)))}.` : 'Sem preços ainda.'],
         ];
         document.getElementById('perguntas-lista')!.innerHTML = perguntas.map(([q, a]) =>
           `<details class="pergunta"><summary>${escapar(q)}<span aria-hidden="true">⌄</span></summary><p>${escapar(a)}</p></details>`).join('');
@@ -522,7 +515,7 @@ import { jsonLdPlataforma } from '../lib/seo';
         if (erro) { mostrarEstadoFoto(erro); return; }
         btnCamara.disabled = true;
         btnCamara.setAttribute('aria-busy', 'true');
-        mostrarEstadoFoto('A identificar o produto na foto… a foto não fica guardada.');
+        mostrarEstadoFoto('A identificar… A foto não fica guardada.');
         try {
           const bitmap = await createImageBitmap(ficheiro);
           const alvo = dimensoesAlvo(bitmap.width, bitmap.height);
@@ -543,11 +536,11 @@ import { jsonLdPlataforma } from '../lib/seo';
             mostrarEstadoFoto(mensagemErroFoto(dados));
             return;
           }
-          mostrarEstadoFoto(`Na foto parece ser: ${resultado.termo}. A pesquisar no catálogo…`);
+          mostrarEstadoFoto(`Parece ser: ${resultado.termo}.`);
           campo.value = resultado.termo;
           await pesquisar(resultado.termo);
         } catch {
-          mostrarEstadoFoto('Não consegui enviar a foto agora. Verifica a ligação ou escreve o que procuras.');
+          mostrarEstadoFoto('Não consegui enviar a foto agora. Tenta outra vez.');
         } finally {
           btnCamara.disabled = false;
           btnCamara.removeAttribute('aria-busy');
@@ -612,7 +605,7 @@ import { jsonLdPlataforma } from '../lib/seo';
       campoChat.value = '';
       campo.value = pergunta;
       acrescentarMsg('msg-utilizador', pergunta);
-      const espera = acrescentarMsg('msg-assistente', 'A procurar no catálogo…');
+      const espera = acrescentarMsg('msg-assistente', 'A procurar…');
       btnChat.dataset.ocupado = '1';
       btnChat.setAttribute('aria-busy', 'true');
       sincronizarBtnChat();
@@ -631,7 +624,7 @@ import { jsonLdPlataforma } from '../lib/seo';
         } catch {
           espera.remove();
           acrescentarMsg('msg-assistente',
-            'Algo correu mal ao responder. Tenta outra vez, ou usa a barra de pesquisa acima.');
+            'Algo correu mal. Tenta outra vez.');
         } finally {
           delete btnChat.dataset.ocupado;
           btnChat.removeAttribute('aria-busy');
@@ -696,7 +689,7 @@ import { jsonLdPlataforma } from '../lib/seo';
       const slugs = lerGuardados();
       const caixa = document.getElementById('guardados-lista')!;
       if (!slugs.length) {
-        caixa.innerHTML = '<p class="vazio">Ainda não guardaste nenhum negócio. Toca no marcador de um cartão para guardar aqui.</p>';
+        caixa.innerHTML = '<p class="vazio">Sem guardados ainda.</p>';
         return;
       }
       caixa.innerHTML = slugs.map((slug) => {
@@ -737,7 +730,7 @@ import { jsonLdPlataforma } from '../lib/seo';
       document.getElementById('imagem-corpo')!.innerHTML = `
         ${d.foto
           ? `<img class="imagem-grande" src="${escapar(d.foto)}" alt="${escapar(d.produto ?? '')}" />`
-          : '<p class="vazio">Ainda sem foto real deste produto — a imagem do cartão é uma ilustração da categoria.</p>'}
+          : '<p class="vazio">Sem foto real — ilustração da categoria.</p>'}
         <p class="preco">${escapar(d.preco ?? '')}</p>
         <p><a href="negocio/${encodeURIComponent(d.slug ?? '')}/">${escapar(d.negocio ?? '')}</a></p>
         <div class="acoes">${acoes}</div>`;
@@ -780,13 +773,13 @@ import { jsonLdPlataforma } from '../lib/seo';
       aoMudarEscuta: (aOuvir) => {
         btnVoz.setAttribute('aria-pressed', String(aOuvir));
         btnVoz.setAttribute('aria-label', aOuvir ? 'Parar busca por voz' : 'Iniciar busca por voz');
-        if (aOuvir) estadoVoz.textContent = 'A ouvir… diz o que procuras. Toca outra vez para parar.';
+        if (aOuvir) estadoVoz.textContent = 'A ouvir…';
       },
     });
     if (!voz.disponivel) {
       btnVoz.disabled = true;
       btnVoz.title = 'Busca por voz não suportada neste browser';
-      estadoVoz.textContent = 'Neste browser a busca por voz não está disponível. Escreve o que procuras.';
+      estadoVoz.textContent = 'Voz não disponível neste browser.';
     } else {
       btnVoz.addEventListener('click', () => {
         if (voz.aOuvir) voz.parar();

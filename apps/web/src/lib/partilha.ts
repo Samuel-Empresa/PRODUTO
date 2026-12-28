@@ -58,8 +58,7 @@ export function textoPartilha(dados: DadosPartilha): string {
       : bairro
         ? `, no ${bairro}`
         : '';
-  return `Vê este negócio em Luanda: ${nome}${detalhe}. ` +
-    'Produtos, preços em kwanzas e contacto no WhatsApp aqui:';
+  return `${nome}${detalhe}, Luanda:`;
 }
 
 /**

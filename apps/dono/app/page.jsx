@@ -24,16 +24,11 @@ export default function MeusNegocios() {
   return (
     <>
       <h1>O meu negócio</h1>
-      <p className="muted">
-        Aqui só visualizas. Quem gere os dados é a equipa da plataforma —
-        se precisares de mudar alguma coisa, usa “Pedir alteração”.
-      </p>
       {erro && <p className="erro">{erro}</p>}
       {negocios === null && !erro && <p className="muted">A carregar…</p>}
       {negocios?.length === 0 && (
         <div className="cartao">
-          <p>Ainda não tens nenhum negócio ligado a esta conta.
-          Fala com a equipa para ligarem o teu negócio.</p>
+          <p>Sem negócio ligado a esta conta.</p>
           <PedirAlteracao assunto="ligar o meu negócio à minha conta" />
         </div>
       )}
@@ -50,7 +45,6 @@ export default function MeusNegocios() {
             </p>
             <p style={{ margin: '0.2rem 0' }}>
               <span className={`estado estado-${n.status}`}>{estado.rotulo}</span>
-              {' — '}{estado.explicacao}
             </p>
             {n.status === 'recusado' && n.motivo_recusa && (
               <p className="erro">Motivo: {n.motivo_recusa}</p>

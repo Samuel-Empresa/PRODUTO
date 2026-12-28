@@ -41,7 +41,7 @@ export default function Negocios() {
       });
       setMensagem(editando
         ? 'Negócio atualizado.'
-        : 'Negócio criado como pendente — aprova em Moderação para ficar visível.');
+        : 'Negócio criado — pendente.');
       setForm(VAZIO); setEditando(null);
       carregar();
     } catch (err) { setErro(err.message); }

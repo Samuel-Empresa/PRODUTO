@@ -46,7 +46,7 @@ test("web busca: bairro filtra; perto ordena por distância", () => {
   assert.ok(perto[0].distanciaKm < 1);
 });
 
-test("web voz: sem suporte, fallback para escrita", () => {
+test("web voz: sem suporte, estado curto", () => {
   assert.equal(vozDisponivel({}), false);
   const estados = [];
   const voz = criarBuscaVoz(
@@ -55,7 +55,7 @@ test("web voz: sem suporte, fallback para escrita", () => {
   );
   assert.equal(voz.disponivel, false);
   assert.equal(voz.iniciar(), false);
-  assert.match(estados[0], /escreve/i);
+  assert.equal(estados[0], "Voz não disponível neste browser.");
 });
 
 test("web voz: reconhecimento falso — interino mostra, final pesquisa, erro avisa", () => {

@@ -14,9 +14,9 @@ export default function PedirAlteracao({ negocioNome, assunto, rotulo = 'Pedir a
   if (!link) {
     return (
       <span>
-        <button disabled title="Número de apoio ainda não configurado">{rotulo}</button>
+        <button disabled title="Indisponível">{rotulo}</button>
         <span className="muted" style={{ marginLeft: '0.5rem' }}>
-          (número de apoio da equipa ainda por configurar)
+          (indisponível)
         </span>
       </span>
     );

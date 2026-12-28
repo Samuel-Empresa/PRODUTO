@@ -31,20 +31,15 @@ function PrioridadesCaptura({ procura }) {
   const { prioridades, porCategoria, porBairro, resumo } = procura;
   return (
     <div className="cartao">
-      <h2>Prioridades de captura (procura sem resposta)</h2>
+      <h2>Prioridades de captura</h2>
       <p className="muted">
-        {resumo.consideradas} buscas sem/poucos resultados consideradas;{' '}
-        {resumo.excluidasComResultados} já tinham resposta suficiente.{' '}
-        {resumo.gruposOcultosPrivacidade} grupo(s) raro(s) oculto(s) por
-        privacidade (mínimo {resumo.minimoContagem} buscas por grupo) —
-        nunca se mostram consultas individuais. Liga ao guião de captura
-        (docs/captura-negocios.md §6): captar primeiro onde a procura
-        já existe e não encontra resposta.
+        {resumo.consideradas} consideradas ·{' '}
+        {resumo.excluidasComResultados} com resposta ·{' '}
+        {resumo.gruposOcultosPrivacidade} grupo(s) oculto(s) por
+        privacidade (mín. {resumo.minimoContagem})
       </p>
       {prioridades.length === 0 && (
-        <p className="muted">Ainda sem procura agregada suficiente.
-          Quando houver buscas reais sem resultado, as prioridades
-          aparecem aqui.</p>
+        <p className="muted">Sem dados ainda.</p>
       )}
       {prioridades.length > 0 && (
         <table>
@@ -95,9 +90,7 @@ export default function Estatisticas() {
   return (
     <>
       <h1>Estatísticas de busca</h1>
-      <p className="muted">{stats.total} consultas registadas (search_history).
-        Consultas sem resultado mostram procura que a plataforma ainda não
-        satisfaz — boas candidatas a novos negócios/produtos.</p>
+      <p className="muted">{stats.total} consultas registadas.</p>
       <PrioridadesCaptura procura={stats.procura} />
       <Tabela titulo="Consultas mais frequentes" linhas={stats.frequentes}
         colunaValor="Vezes" valor={(l) => l.vezes} />

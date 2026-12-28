@@ -72,19 +72,15 @@ function formatarKz(preco: number | null | undefined): string {
 /** Resumo local, só a partir de resultados reais do catálogo. */
 export function resumoLocalAssistente(pergunta: string, resultados: Resultado[]): string {
   if (!resultados.length) {
-    return (
-      `Não encontrei nada no catálogo para “${pergunta}”. ` +
-      'Tenta reformular com outras palavras — por exemplo o nome do produto ' +
-      '(“arroz”, “barbearia”, “telemóvel”), o bairro ou um preço máximo.'
-    );
+    return `Não encontrei nada para “${pergunta}”. Tenta outra palavra.`;
   }
   const primeiro = resultados[0];
   const onde = [primeiro.negocio.nome, primeiro.negocio.bairro].filter(Boolean).join(', ');
   const base =
     resultados.length === 1
-      ? `Encontrei 1 opção no catálogo: ${primeiro.produto.nome} em ${onde}, por ${formatarKz(primeiro.produto.precoKz)}.`
-      : `Encontrei ${resultados.length} opções no catálogo. A primeira é ${primeiro.produto.nome} em ${onde}, por ${formatarKz(primeiro.produto.precoKz)}.`;
-  return `${base} Vê os cartões abaixo e confirma preço e disponibilidade no WhatsApp do negócio.`;
+      ? `1 opção: ${primeiro.produto.nome} — ${onde}, ${formatarKz(primeiro.produto.precoKz)}.`
+      : `${resultados.length} opções. Primeira: ${primeiro.produto.nome} — ${onde}, ${formatarKz(primeiro.produto.precoKz)}.`;
+  return `${base} Confirma preço e disponibilidade no WhatsApp.`;
 }
 
 /** Preços (em Kz) mencionados num texto: "750 KZ", "3.400 kz", "150 mil". */

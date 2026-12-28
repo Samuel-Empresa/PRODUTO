@@ -124,17 +124,17 @@ export function construtorReconhecimento(ambiente) {
  */
 export function mensagemErroVoz(codigo) {
   const mensagens = {
-    "not-allowed": "O browser não deu permissão para o microfone. Escreve o que procuras.",
-    "service-not-allowed": "A busca por voz não está autorizada neste browser. Escreve o que procuras.",
-    "no-speech": "Não ouvi nada. Tenta outra vez ou escreve o que procuras.",
-    "audio-capture": "Não encontrei microfone. Escreve o que procuras.",
-    network: "A busca por voz precisa de internet e falhou. Escreve o que procuras.",
-    aborted: "Busca por voz interrompida. Escreve o que procuras.",
-    "language-not-supported": "A voz em português não está disponível neste browser. Escreve o que procuras.",
+    "not-allowed": "Sem permissão para o microfone.",
+    "service-not-allowed": "Voz não autorizada neste browser.",
+    "no-speech": "Não ouvi nada.",
+    "audio-capture": "Sem microfone.",
+    network: "Voz sem internet.",
+    aborted: "Voz interrompida.",
+    "language-not-supported": "Voz em português indisponível.",
   };
   return {
     mensagem:
-      mensagens[codigo] ?? "Não consegui ouvir. Tenta outra vez ou escreve o que procuras.",
+      mensagens[codigo] ?? "Não consegui ouvir.",
     fallbackTexto: true,
   };
 }

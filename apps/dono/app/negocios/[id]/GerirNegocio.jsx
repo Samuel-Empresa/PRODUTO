@@ -39,7 +39,6 @@ export default function VerNegocio() {
     return (
       <div className="cartao">
         <h1>Negócio não encontrado</h1>
-        <p>Este negócio não existe ou não pertence à tua conta.</p>
         <Link href="/">← O meu negócio</Link>
       </div>
     );
@@ -58,7 +57,6 @@ export default function VerNegocio() {
       <h1>{negocio.name}{negocio.is_exemplo ? ' (fictício)' : ''}</h1>
       <p>
         <span className={`estado estado-${negocio.status}`}>{estado.rotulo}</span>
-        {' — '}{estado.explicacao}
       </p>
       {negocio.status === 'recusado' && negocio.motivo_recusa && (
         <p className="erro">Motivo da recusa: {negocio.motivo_recusa}</p>
@@ -82,16 +80,12 @@ export default function VerNegocio() {
         {linha('Entrega', negocio.condicoes_entrega)}
         {linha('Garantia', negocio.condicoes_garantia)}
         {linha('Promoção', negocio.promocao)}
-        <p className="muted">
-          Algo errado ou desatualizado? Usa “Pedir alteração” — a equipa
-          atualiza por ti.
-        </p>
       </div>
 
       <div className="cartao" style={{ overflowX: 'auto' }}>
         <h2>Produtos e serviços ({produtos.length})</h2>
         {produtos.length === 0 && (
-          <p className="muted">Ainda sem produtos. Pede à equipa para adicionar.</p>
+          <p className="muted">Sem produtos.</p>
         )}
         {produtos.length > 0 && (
           <table>

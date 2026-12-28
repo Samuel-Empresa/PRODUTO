@@ -49,7 +49,7 @@ export async function rest(caminho, { metodo = 'GET', corpo } = {}) {
   });
   if (!r.ok) {
     const erro = await r.json().catch(() => ({}));
-    throw new Error(erro.message || `Erro ${r.status} ao falar com o Supabase.`);
+    throw new Error(erro.message || `Erro ${r.status} ao falar com o servidor.`);
   }
   return r.status === 204 ? null : r.json();
 }

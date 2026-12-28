@@ -33,8 +33,7 @@ export default function Topo() {
       </header>
       {MODO_DEMO && (
         <div className="demo">
-          MODO DEMO — dados fictícios (is_exemplo), guardados só neste browser.
-          Define NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY para ligar ao Supabase.
+          MODO DEMO — dados fictícios.
         </div>
       )}
     </>

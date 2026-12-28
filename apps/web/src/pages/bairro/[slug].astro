@@ -43,7 +43,6 @@ const descricao = `Encontra ${categorias.map(tituloCategoria).join(', ').toLower
   <main class="conteudo" id="conteudo" tabindex="-1">
     <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
     <h1>Negócios locais em {grupo.nome}</h1>
-    <p class="lead">{descricao}</p>
     <ListaNegocios negocios={grupo.negocios} />
     <nav aria-label="Categorias neste bairro">
       {categorias.map((categoria) => (
@@ -51,5 +50,5 @@ const descricao = `Encontra ${categorias.map(tituloCategoria).join(', ').toLower
       ))}
     </nav>
   </main>
-  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda · <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a> · <a href={`${import.meta.env.BASE_URL}termos/`}>Termos</a></footer>
+  <footer class="rodape"><a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a> · <a href={`${import.meta.env.BASE_URL}termos/`}>Termos</a></footer>
 </Base>

@@ -11,19 +11,17 @@ const DADOS = {
 };
 
 test("partilha: texto simples com nome, categoria e bairro", () => {
-  assert.equal(textoPartilha(DADOS),
-    "Vê este negócio em Luanda: Mercado Exemplo — Mercearia no Sapú. " +
-    "Produtos, preços em kwanzas e contacto no WhatsApp aqui:");
+  assert.equal(textoPartilha(DADOS), "Mercado Exemplo — Mercearia no Sapú, Luanda:");
   // Sem bairro / sem categoria / só nome: frase continua certa.
   assert.match(textoPartilha({ ...DADOS, bairro: undefined }),
-    /Mercado Exemplo — Mercearia\./);
+    /Mercado Exemplo — Mercearia, Luanda:/);
   assert.match(textoPartilha({ ...DADOS, categoria: undefined }),
-    /Mercado Exemplo, no Sapú\./);
+    /Mercado Exemplo, no Sapú, Luanda:/);
   assert.match(textoPartilha({ nome: "Loja X", slug: "loja-x" }),
-    /Luanda: Loja X\. Produtos/);
+    /^Loja X, Luanda:$/);
   // Espaços a mais e nome vazio não partem a frase.
-  assert.match(textoPartilha({ nome: "  Loja   X. ", slug: "x" }), /: Loja X\./);
-  assert.match(textoPartilha({ nome: "", slug: "x" }), /: Negócio local\./);
+  assert.match(textoPartilha({ nome: "  Loja   X. ", slug: "x" }), /^Loja X, Luanda:$/);
+  assert.match(textoPartilha({ nome: "", slug: "x" }), /^Negócio local, Luanda:$/);
 });
 
 test("partilha: nunca leva telefone, NIF nem dados pessoais", () => {

@@ -100,8 +100,7 @@ export default function Planos() {
           emails: outbox,
         });
       } catch (e) {
-        setErro(`Não consegui ler planos/subscrições do Supabase (${e.message}). `
-          + 'Se a migração 0008 ainda não foi aplicada, é esperado — o resto do admin continua a funcionar.');
+        setErro(`Erro ao carregar planos: ${e.message}`);
         setEstado(estadoInicial());
       }
     })();
@@ -136,7 +135,7 @@ export default function Planos() {
       });
     }
     gravar({ ...estado, planos });
-    dizer(`Plano "${plano.nome}" guardado${MODO_DEMO ? ' (demo, só neste browser)' : ''}.`);
+    dizer(`Plano "${plano.nome}" guardado${MODO_DEMO ? ' (demo)' : ''}.`);
   }
 
   async function confirmar(pagamento) {
@@ -181,7 +180,7 @@ export default function Planos() {
       ...estado,
       pagamentos: estado.pagamentos.map((p) => (p.id === pagamento.id ? r.pagamento : p)),
     });
-    dizer('Pagamento recusado. A subscrição continua à espera de pagamento.');
+    dizer('Pagamento recusado.');
   }
 
   async function mudarSubscricao(subscricao, acao) {
@@ -221,21 +220,17 @@ export default function Planos() {
     const r = await processarOutbox(estado.emails, provedor);
     if (!r.ok) { setErro(r.erro); return; }
     gravar({ ...estado, emails: r.mensagens });
-    dizer(`Fila de e-mails processada em modo log (nada foi enviado de verdade): `
-      + `${r.resumo.enviados} marcados enviados, ${r.resumo.reagendados} reagendados, `
+    dizer(`Fila processada (modo log — nada enviado): `
+      + `${r.resumo.enviados} enviados, ${r.resumo.reagendados} reagendados, `
       + `${r.resumo.falhados} falhados.`);
   }
 
   return (
     <>
       <h1>Planos, subscrições e pagamentos</h1>
-      <p className="muted">
-        Gestão sem código: preços, destaque, confirmação manual de
-        Multicaixa/transferência, papéis, e-mails e definições.
-        {MODO_DEMO
-          ? ' MODO DEMO: dados fictícios, guardados só neste browser; preços demo não são os preços finais.'
-          : ' Modo real ligado ao Supabase (migração 0008).'}
-      </p>
+      {MODO_DEMO && (
+        <p className="muted">MODO DEMO — dados fictícios; preços por decidir.</p>
+      )}
       {erro && <p className="erro">{erro}</p>}
       {aviso && <p className="sucesso">{aviso}</p>}
 
@@ -439,8 +434,7 @@ function SecaoPagamentos({ estado, confirmar, recusar }) {
     <>
       <div className="cartao">
         <h2>Por confirmar ({pendentes.length})</h2>
-        <p className="muted">Confere o comprovativo/extrato com a referência e confirma num clique —
-          a subscrição ativa logo.</p>
+        <p className="muted">Confere o comprovativo e a referência antes de confirmar.</p>
         {pendentes.length === 0 && <p className="muted">Nada por confirmar.</p>}
         {pendentes.length > 0 && (
           <table><thead><tr><th>Negócio / referência</th><th>Valor</th><th>Método</th><th>Estado</th><th>Ações</th></tr></thead>
@@ -465,11 +459,10 @@ function SecaoUtilizadores({ estado, gravar, dizer }) {
     <div className="cartao">
       <h2>Utilizadores e papéis</h2>
       <p className="muted">
-        Administrador gere tudo; moderador vê moderação e estatísticas
-        (não confirma pagamentos nem mexe em planos); dono gere só os
-        seus negócios. {MODO_DEMO
-          ? 'Demo: alterações só neste browser.'
-          : 'Em modo real, gravar papéis ainda exige a função de servidor prevista (ver docs) — esta lista é local.'}
+        Moderador não confirma pagamentos nem edita planos.{' '}
+        {MODO_DEMO
+          ? 'Demo — alterações só neste browser.'
+          : 'Lista local — papéis ainda não gravam no servidor.'}
       </p>
       <table>
         <thead><tr><th>E-mail</th><th>Papel</th></tr></thead>
@@ -534,7 +527,7 @@ function SecaoEmails({ estado, gravar, processar }) {
   return (
     <>
       <div className="cartao">
-        <h2>Modelos de e-mail (pré-visualização)</h2>
+        <h2>Modelos de e-mail</h2>
         <div className="acoes">
           {TIPOS_EMAIL.map((tipo) => (
             <button key={tipo} type="button"
@@ -548,14 +541,12 @@ function SecaoEmails({ estado, gravar, processar }) {
             <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>{preview.texto}</pre>
           </>
         )}
-        <p className="muted">Editar o texto dos modelos ainda é código
-          (packages/emails) — registado no plano em docs/open-saas-adaptacao.md.</p>
       </div>
       <div className="cartao">
-        <h2>Fila de envio (outbox)</h2>
-        <p className="muted">Provedor atual: {estado.definicoes.provedorEmail}
+        <h2>Fila de envio</h2>
+        <p className="muted">Provedor: {estado.definicoes.provedorEmail}
           {estado.definicoes.provedorEmail === 'log-local'
-            && ' — modo log: processar marca como enviado mas nada sai de verdade.'}</p>
+            && ' (log — nada é enviado)'}</p>
         <button type="button" onClick={processar}>Processar fila agora</button>
         {estado.emails.length > 0 && (
           <table style={{ marginTop: '1rem' }}>
@@ -595,10 +586,7 @@ function SecaoDefinicoes({ estado, gravar, dizer }) {
     <div className="cartao">
       <h2>Definições</h2>
       <p className="muted">
-        {MODO_DEMO
-          ? 'Demo: guardadas só neste browser.'
-          : 'Ainda guardadas só neste browser; a tabela de definições no servidor está no plano (docs/open-saas-adaptacao.md).'}
-        {' '}Nunca ponhas chaves/segredos aqui.
+        Guardadas só neste browser. Nunca ponhas chaves/segredos aqui.
       </p>
       <form onSubmit={(e) => {
         e.preventDefault();
@@ -612,7 +600,7 @@ function SecaoDefinicoes({ estado, gravar, dizer }) {
           <input {...campo('iban')} placeholder="AO06 …" /></label>
         <label>Provedor de e-mail
           <select {...campo('provedorEmail')}>
-            <option value="log-local">Log local (não envia — demo/desenvolvimento)</option>
+            <option value="log-local">Log local (não envia)</option>
             <option value="resend">Resend (precisa de conta e domínio)</option>
             <option value="smtp">SMTP (precisa de servidor e conta)</option>
           </select>

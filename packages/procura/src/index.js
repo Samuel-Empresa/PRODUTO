@@ -158,7 +158,7 @@ export function sugestaoCaptura({ categoria, termo, bairro }) {
   const onde = bairro ? ` em ${bairro}` : ' (bairro não indicado nas buscas)';
   if (categoria === 'farmacia-saude') {
     return `Procura por "${termo}"${onde}, mas farmácias ficam fora da `
-      + 'captura nesta fase (regras próprias, docs/captura-negocios.md §6). '
+      + 'captura nesta fase. '
       + 'Registar a procura; não abordar já.';
   }
   const cat = CATEGORIAS_CAPTURA[categoria];
