@@ -1,7 +1,7 @@
 import React from 'react'
 
 /**
- * Atalhos em português no topo do painel: o dono/admin chega a tudo com um
+ * Atalhos em português no topo do painel: a equipa interna chega a tudo com um
  * clique, sem saber nomes técnicos. (Componente de servidor do Payload.)
  */
 const ATALHOS: Array<{ titulo: string; descricao: string; href: string }> = [
@@ -10,7 +10,7 @@ const ATALHOS: Array<{ titulo: string; descricao: string; href: string }> = [
   { titulo: 'Fotos', descricao: 'Enviar e organizar fotografias', href: '/admin/collections/media' },
   { titulo: 'Categorias', descricao: 'Tipos de negócio e produto', href: '/admin/collections/categories' },
   { titulo: 'Planos', descricao: 'Grátis, destaque, limites e preços', href: '/admin/collections/plans' },
-  { titulo: 'Utilizadores', descricao: 'Administradores e donos de negócio', href: '/admin/collections/users' },
+  { titulo: 'Utilizadores', descricao: 'Equipa interna e gerentes (só visualizam)', href: '/admin/collections/users' },
   { titulo: 'Páginas de conteúdo', descricao: 'Termos, ajuda, textos do site', href: '/admin/collections/pages' },
   { titulo: 'Definições da plataforma', descricao: 'Nome, textos iniciais, contactos, manutenção', href: '/admin/globals/definicoes' },
 ]

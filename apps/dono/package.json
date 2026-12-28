@@ -7,7 +7,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
-  "description": "PRODUTO (nome temporário) — área do dono do negócio: os seus negócios, edição de dados básicos e CRUD de produtos/serviços. Next.js + Supabase Auth/REST (RLS owner_id = auth.uid()); modo demo fictício sem variáveis.",
+  "description": "PRODUTO (nome temporário) — área do gerente do negócio: SÓ VISUALIZAÇÃO (negócio, produtos/preços, estado, métricas) + pedir alteração por WhatsApp. Gestão é interna da equipa no Payload. Next.js + Supabase Auth/REST (RLS owner_id = auth.uid()); modo demo fictício sem variáveis.",
   "name": "produto-dono",
   "private": true,
   "scripts": {

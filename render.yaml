@@ -1,0 +1,76 @@
+# Blueprint do Render — painel Payload (apps/cms-payload) no plano gratuito.
+# Aprovado por Samuel em 2026-12-28. Guia passo a passo: docs/render-payload.md
+#
+# Um único web service gratuito. A plataforma pública continua na Cloudflare
+# Pages; aqui corre só o painel interno (Samuel/equipa; gerentes só
+# visualizam, vista de leitura é frente separada), por isso o "sono" do plano
+# gratuito (15 min sem uso, ~1 min a acordar) só afeta quem entra no painel.
+#
+# Segredos NUNCA neste ficheiro: `sync: false` = o Render pede o valor no
+# painel ao criar o Blueprint; `generateValue: true` = o Render gera sozinho.
+services:
+  - type: web
+    name: produto-painel
+    runtime: node
+    plan: free
+    # Região europeia mais próxima de Luanda entre as do Render.
+    region: frankfurt
+    branch: main
+    rootDir: apps/cms-payload
+    # --include=dev: com NODE_ENV=production o npm ci saltaria as
+    # devDependencies, mas o build do Next (TypeScript) e o CLI do Payload
+    # (migrações no arranque) precisam delas.
+    buildCommand: npm ci --include=dev && npm run build
+    # Migrações versionadas (src/migrations) correm antes de servir tráfego;
+    # são idempotentes (só as pendentes). preDeployCommand é só para planos
+    # pagos no Render, por isso no gratuito vai no startCommand.
+    # $PORT é dado pelo Render; 0.0.0.0 é obrigatório para ser alcançável.
+    # max-old-space-size: o plano gratuito tem 512 MB de RAM.
+    startCommand: npm run payload -- migrate && NODE_OPTIONS=--max-old-space-size=400 npx next start -H 0.0.0.0 -p $PORT
+    healthCheckPath: /saude
+    # Deploy manual/controlado: push para main NÃO publica sozinho.
+    # No painel do Render: Manual Deploy → Deploy latest commit.
+    autoDeployTrigger: off
+    envVars:
+      # Versão compatível com o engines do package.json (^24.22.3).
+      - key: NODE_VERSION
+        value: 24.22.3
+      - key: NODE_ENV
+        value: production
+      # Gerado pelo Render uma única vez. Não mudar depois de haver
+      # utilizadores (invalida sessões/tokens).
+      - key: PAYLOAD_SECRET
+        generateValue: true
+      # Postgres do Supabase, SESSION pooler (porta 5432, host
+      # *.pooler.supabase.com) — nunca o transaction pooler (6543, sem
+      # prepared statements/migrações) nem a ligação direta (IPv6).
+      # Contém a senha da base de dados: só no painel do Render.
+      - key: DATABASE_URL
+        sync: false
+      - key: PAYLOAD_DB_SCHEMA
+        value: payload
+      # Endereço público do painel, sem barra no fim
+      # (ex.: https://produto-painel.onrender.com — confirmar o nome real
+      # depois de criar o serviço e corrigir se for diferente).
+      - key: NEXT_PUBLIC_SERVER_URL
+        sync: false
+      # URL pública do projeto Supabase (não é segredo).
+      - key: SUPABASE_URL
+        value: https://sskanfxoxfydddtexaxp.supabase.co
+      # Chave service_role/secret do Supabase: só servidor, nunca no
+      # browser, nunca no Git, nunca no chat.
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Fotos no Cloudflare R2 (S3-compatível). Sem isto as fotos iriam
+      # para o disco temporário do Render e desapareciam.
+      - key: S3_BUCKET
+        sync: false
+      # https://<ACCOUNT_ID>.r2.cloudflarestorage.com
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false

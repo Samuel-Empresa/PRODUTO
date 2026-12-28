@@ -287,7 +287,7 @@ export interface User {
    */
   nome: string;
   /**
-   * Administrador vê tudo. Dono só vê os seus negócios, produtos e fotos.
+   * Administrador/equipa gere tudo no painel interno. Gerente (dono) só visualiza na área do gerente, não gere aqui.
    */
   role: 'admin' | 'dono';
   /**

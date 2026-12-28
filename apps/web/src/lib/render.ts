@@ -148,14 +148,14 @@ export function cartaoResultado(r: Resultado): string {
   return `<article class="cartao">
     ${capaCartao(negocio, produto)}
     <div class="cartao-corpo">
-      <h3 class="cartao-titulo"><a href="${import.meta.env.BASE_URL}negocio/${encodeURIComponent(negocio.slug)}/" aria-label="Saber mais sobre ${escapar(negocio.nome)}">${escapar(produto.nome)}</a></h3>
+      <h3 class="cartao-titulo"><a href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/" aria-label="Saber mais sobre ${escapar(negocio.nome)}">${escapar(produto.nome)}</a></h3>
       <p class="cartao-fonte"><span class="avatar avatar-mini" style="background:${corAvatar(negocio.nome)}" aria-hidden="true">${escapar(iniciais(negocio.nome))}</span><span>${escapar(fonte)}</span>${selo}</p>
       <p class="preco">${escapar(formatarKz(produto.precoKz))}${produto.unidade ? ` <small>/ ${escapar(produto.unidade)}</small>` : ''}</p>
       ${seloStock(produto)}
       ${produto.descricao ? `<p class="descricao">${escapar(produto.descricao)}</p>` : ''}
       ${linhaPromocao(negocio)}
       <div class="acoes">
-        ${wa ? `<a class="acao-whatsapp"${metricaWhatsApp(negocio)} href="${wa}" target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp com ${escapar(negocio.nome)} sobre ${escapar(produto.nome)}">Conversar WhatsApp</a>` : tel ? `<a class="acao-whatsapp" href="${tel.link}" aria-label="Ligar para ${escapar(negocio.nome)}">Ligar ${escapar(tel.exibicao)}</a>` : `<a class="acao-saber" href="${import.meta.env.BASE_URL}negocio/${encodeURIComponent(negocio.slug)}/">Saber mais</a>`}
+        ${wa ? `<a class="acao-whatsapp"${metricaWhatsApp(negocio)} href="${wa}" target="_blank" rel="noopener noreferrer" aria-label="Conversar no WhatsApp com ${escapar(negocio.nome)} sobre ${escapar(produto.nome)}">Conversar WhatsApp</a>` : tel ? `<a class="acao-whatsapp" href="${tel.link}" aria-label="Ligar para ${escapar(negocio.nome)}">Ligar ${escapar(tel.exibicao)}</a>` : `<a class="acao-saber" href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">Saber mais</a>`}
         <a class="acao-local" href="${linkLocalizacao(negocio)}" target="_blank" rel="noopener noreferrer" aria-label="Ver localização de ${escapar(negocio.nome)} no mapa">Localização</a>
       </div>
       ${partilhaCartao(negocio)}
@@ -231,4 +231,59 @@ export function detalheNegocio(negocio: Negocio): string {
         <a class="acao-local" style="background:#fff" href="${linkLocalizacao(negocio)}" target="_blank" rel="noopener noreferrer" aria-label="Ver localização de ${escapar(negocio.nome)} no mapa">Localização</a>
       </div>
     </main>`;
+}
+
+/** Resultado em lista estilo página de pesquisa (capturas Samuel):
+ *  favicon circular + negócio + bairro/URL pequeno, título azul
+ *  grande, snippet cinzento, linha preço · stock · horário.
+ *  Sem estrelas inventadas: só dados reais do catálogo. */
+export function resultadoLista(r: Resultado): string {
+  const { negocio, produto } = r;
+  const wa = linkWhatsApp(negocio, produto);
+  const tel = telefoneDoNegocio(negocio);
+  const dist = formatarDistancia(r.distanciaKm);
+  const rotulo = rotuloStock(produto);
+  const meta = [
+    formatarKz(produto.precoKz) + (produto.unidade ? ` / ${produto.unidade}` : ''),
+    rotulo,
+    dist,
+  ].filter(Boolean).join(' · ');
+  const foto = fotoSegura(produto.fotoUrl) ?? fotoSegura(negocio.fotoUrl);
+  const tema = temaCapa(negocio.categoria, produto.nome);
+  const mini = foto
+    ? `<span class="res-mini"><img src="${escapar(foto)}" alt="" loading="lazy" decoding="async" /></span>`
+    : `<span class="res-mini" style="background:linear-gradient(135deg,${tema.cores[0]},${tema.cores[1]})" aria-hidden="true">${iconeCapa(tema.icone, 34)}</span>`;
+  return `<article class="res-item">
+    <div class="res-fonte">
+      <span class="res-favicon" style="background:${corAvatar(negocio.nome)}" aria-hidden="true">${escapar(iniciais(negocio.nome))}</span>
+      <span class="res-fonte-texto"><span class="res-negocio">${escapar(negocio.nome)}</span>
+      <span class="res-url">${escapar([negocio.bairro, negocio.municipio, negocio.cidade].filter(Boolean).join(' · '))}</span></span>
+      <span class="res-dots" aria-hidden="true">⋮</span>
+    </div>
+    <div class="res-corpo"><div class="res-texto">
+      <h3 class="res-titulo"><a href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">${escapar(produto.nome)} — ${escapar(negocio.nome)}</a></h3>
+      <p class="res-snippet">${escapar(produto.descricao ?? negocio.descricao ?? '')}</p>
+      <p class="res-meta">${escapar(meta)} ${seloHorario(negocio)}</p>
+      <p class="res-acoes">${wa ? `<a class="res-wa"${metricaWhatsApp(negocio)} href="${wa}" target="_blank" rel="noopener noreferrer">Conversar WhatsApp</a>` : tel ? `<a class="res-wa" href="${tel.link}">Ligar ${escapar(tel.exibicao)}</a>` : ''}<a href="${linkLocalizacao(negocio)}" target="_blank" rel="noopener noreferrer">Localização</a></p>
+    </div>${mini}</div>
+  </article>`;
+}
+
+/** Cartão de grelha 2 colunas (capturas: imagem quadrada arredondada,
+ *  bookmark no canto, título azul, fonte, meta). */
+export function cartaoGrelha(r: Resultado): string {
+  const { negocio, produto } = r;
+  const foto = fotoSegura(produto.fotoUrl) ?? fotoSegura(negocio.fotoUrl);
+  const tema = temaCapa(negocio.categoria, produto.nome);
+  const img = foto
+    ? `<span class="grelha-img"><img src="${escapar(foto)}" alt="" loading="lazy" decoding="async" /></span>`
+    : `<span class="grelha-img" style="background:linear-gradient(135deg,${tema.cores[0]},${tema.cores[1]})" aria-hidden="true">${iconeCapa(tema.icone, 52)}</span>`;
+  return `<article class="grelha-cartao">
+    <div class="grelha-img-wrap">${img}
+      <button type="button" class="btn-guardar grelha-guardar" data-guardar="${escapar(negocio.slug)}" aria-pressed="false" aria-label="Guardar ${escapar(negocio.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11V21L12 16.6 6.5 21Z"/></svg><span class="sr-only" data-guardar-rotulo>Guardar</span></button>
+    </div>
+    <h3 class="grelha-titulo"><a href="${(import.meta.env?.BASE_URL ?? '/')}negocio/${encodeURIComponent(negocio.slug)}/">${escapar(produto.nome)}</a></h3>
+    <p class="grelha-fonte">${escapar(negocio.nome)}${negocio.bairro ? ` · ${escapar(negocio.bairro)}` : ''}</p>
+    <p class="grelha-meta">${escapar(formatarKz(produto.precoKz))}${rotuloStock(produto) ? ` · ${escapar(rotuloStock(produto)!)}` : ''}</p>
+  </article>`;
 }

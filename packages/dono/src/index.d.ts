@@ -20,3 +20,6 @@ export function demoGuardarNegocio(estado: any, ownerId: string, negocioId: stri
 export function demoCriarNegocio(estado: any, ownerId: string, dados: Record<string, any>, categoriaId: string | null, novoId: string): { estado: any; negocio: any };
 export function demoGuardarProduto(estado: any, ownerId: string, produtoId: string | null, negocioId: string, dados: Record<string, any>, novoId: string): any;
 export function demoApagarProduto(estado: any, ownerId: string, produtoId: string): any;
+export const ESCRITA_GERENTE_PERMITIDA: boolean;
+export function bloquearEscritaGerente(): never;
+export function linkPedirAlteracao(opcoes?: { numeroApoio?: string; negocioNome?: string; assunto?: string }): string | null;

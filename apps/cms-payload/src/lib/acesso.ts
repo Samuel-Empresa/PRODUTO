@@ -1,9 +1,13 @@
 import type { Access, FieldAccess } from 'payload'
 
 /**
- * Regras de acesso do painel, em linguagem simples:
- * - admin: vê e mexe em tudo;
- * - dono: só vê/mexe no que é dele (campo `dono`);
+ * Regras de acesso do painel, em linguagem simples (modelo confirmado por
+ * Samuel em 2026-12-28):
+ * - Payload é a GUI INTERNA de Samuel/equipa: só admin/equipa (role admin)
+ *   cria/edita/apaga e entra no painel;
+ * - gerente/dono de negócio (role dono) NÃO gere nada aqui: no máximo lê os
+ *   seus dados por API e nem entra no painel interno. A vista dele é a
+ *   área do gerente (apps/dono), só visualização + pedir alteração;
  * - público (sem login): só lê o que está publicado e aprovado.
  *
  * Estas funções correm no servidor em TODOS os pedidos REST/GraphQL e no
@@ -17,9 +21,6 @@ export const ehDono = (user: Utilizador): boolean => user?.role === 'dono'
 
 /** Só admin. */
 export const soAdmin: Access = ({ req: { user } }) => ehAdmin(user as Utilizador)
-
-/** Admin ou qualquer utilizador com login. */
-export const comLogin: Access = ({ req: { user } }) => Boolean(user)
 
 /**
  * Leitura de catálogo (negócios/produtos):
@@ -37,21 +38,13 @@ export const leituraCatalogo =
     return publicado as never
   }
 
-/** Escrita só no que é do dono; admin em tudo. */
-export const escritaDoDono: Access = ({ req: { user } }) => {
-  const u = user as Utilizador
-  if (ehAdmin(u)) return true
-  if (u) return { dono: { equals: u.id } } as never
-  return false
-}
-
 /** Leitura pública só de registos ativos; com login vê tudo (categorias/planos). */
 export const leituraAtivos: Access = ({ req: { user } }) =>
-  user ? true : ({ ativo: { equals: true } } as never)
+  ehAdmin(user as Utilizador) ? true : ({ ativo: { equals: true } } as never)
 
 /** Campo que só o admin pode ver/mudar (moderação, destaque, IDs internos). */
 export const campoSoAdmin: FieldAccess = ({ req: { user } }) => ehAdmin(user as Utilizador)
 
-/** Quem pode entrar no painel: admin e dono (ambos gerem sem código). */
+/** Quem pode entrar no painel interno: só admin/equipa. Gerente não entra. */
 export const podeEntrarNoPainel = ({ req: { user } }: { req: { user?: unknown } }): boolean =>
-  Boolean(user)
+  ehAdmin(user as Utilizador)

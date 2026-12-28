@@ -1,7 +1,9 @@
 # Painel de conteúdo — Payload CMS (`apps/cms-payload`)
 
-Base visual para **gerir a plataforma sem codificar nada**: administrador e
-donos de negócio entram no painel (em português), editam e publicam.
+GUI **interna de Samuel/equipa** para gerir toda a plataforma sem terminal
+nem painéis complicados (modelo confirmado em 2026-12-28): só admin/equipa
+entra, edita e publica. Gerentes dos negócios **não gerem aqui** — apenas
+visualizam na área do gerente (`apps/dono`, só leitura + pedir alteração).
 Negócios, produtos, fotos, preços, categorias, planos, utilizadores,
 páginas de conteúdo e definições da plataforma — tudo com ecrã.
 
@@ -19,7 +21,7 @@ Pré-requisito: Node `^22.23.5 || ^24.22.3 || >=26.13.1` (aqui correu em
 cd apps/cms-payload
 cp .env.example .env        # gera um PAYLOAD_SECRET longo e aleatório
 npm install
-npm run seed                # admin + 2 donos demo, categorias, planos, definições
+npm run seed                # admin + 2 gerentes demo (só leitura), categorias, planos, definições
 npm run dev                 # ou: npm run build && npm run start
 # abre http://localhost:3300/admin
 ```
@@ -39,7 +41,7 @@ Testes automatizados:
 
 ```bash
 npm run test:sync     # 8 testes: mapeamento + sync simulado/mock, sem segredo real
-npm run test:painel   # 23 testes ponta-a-ponta (servidor a correr + seed feito)
+npm run test:painel   # 28 testes ponta-a-ponta (servidor a correr + seed feito)
 ```
 
 ## O que se gere sem código
@@ -51,22 +53,23 @@ em português simples; interface do Payload em `pt`
 
 | Área | Ecrã | Quem mexe | Notas |
 |---|---|---|---|
-| Negócios | Negócios | dono (os seus) + admin | nome, descrição, foto de capa, galeria, categoria, WhatsApp, telefone, bairro, município (lista de Luanda), endereço, horário, entrega, garantia, promoção, mapa (lat/lng), termos/livro. Rascunho → **Publicar**. Moderação (em análise/aprovado/suspenso) e destaque: só admin. Negócio novo nasce "em análise" — dono não se auto-aprova. |
-| Produtos e preços | Produtos e Serviços | dono (os seus) + admin | nome, tipo, descrição, **preço KZ**, **foto**, galeria, stock, unidade, disponibilidade (mostrar/esgotado/oculto), condições, categoria, negócio. Rascunho → Publicar. |
-| Fotos | Fotos | dono (as suas) + admin | upload de imagem, descrição (alt), miniatura/cartão gerados automaticamente (sharp). Também se envia dentro de cada negócio/produto. |
-| Categorias | Categorias | admin | nome, slug automático, descrição, ordem, visível/oculta. Dono só escolhe. |
+| Negócios | Negócios | admin/equipa | nome, descrição, foto de capa, galeria, categoria, WhatsApp, telefone, bairro, município (lista de Luanda), endereço, horário, entrega, garantia, promoção, mapa (lat/lng), termos/livro. Rascunho → **Publicar**. Moderação (em análise/aprovado/suspenso) e destaque: só admin. Negócio novo nasce "em análise" até a equipa aprovar. |
+| Produtos e preços | Produtos e Serviços | admin/equipa | nome, tipo, descrição, **preço KZ**, **foto**, galeria, stock, unidade, disponibilidade (mostrar/esgotado/oculto), condições, categoria, negócio. Rascunho → Publicar. |
+| Fotos | Fotos | admin/equipa | upload de imagem, descrição (alt), miniatura/cartão gerados automaticamente (sharp). Também se envia dentro de cada negócio/produto. |
+| Categorias | Categorias | admin | nome, slug automático, descrição, ordem, visível/oculta. Gerente não mexe. |
 | Planos | Planos | admin | nome, descrição/vantagens, preço KZ/mês, limites de produtos/fotos, destaque na busca, ordem, ativo. Definição visual — cobrança ainda não ligada (ver Faltas). |
-| Utilizadores | Utilizadores | admin cria/gere; dono edita o próprio nome/telefone | tipo de conta (administrador/dono) e plano: só admin muda — dono nunca se promove. |
+| Utilizadores | Utilizadores | admin/equipa | tipo de conta (administrador/gerente) e plano: só admin muda — gerente nunca se promove nem entra no painel. |
 | Páginas de conteúdo | Páginas de conteúdo | admin | título, slug automático, texto rico (termos, ajuda, sobre…), rascunho/publicado. |
 | Definições | Definições da plataforma | admin | nome da plataforma, slogan, título/texto da página inicial, WhatsApp/e-mail de apoio, modo + mensagem de manutenção. A página `/` deste serviço já lê daqui. |
 
 Regras de acesso (impostas no servidor, em REST/GraphQL/painel —
 `src/lib/acesso.ts`):
 
-- **Admin**: tudo.
-- **Dono**: só vê/edita os seus negócios, produtos e fotos (incl. rascunhos
-  próprios); não cria categorias/planos, não edita definições, não muda
-  moderação/destaque/tipo de conta, não pendura produtos no negócio de outro.
+- **Admin/equipa**: tudo, e é quem entra no painel (`access.admin`).
+- **Gerente (role dono)**: não entra no painel interno e não
+  cria/edita/apaga negócios, produtos, fotos, planos nem definições
+  (403 na API, provado em `test:painel` 28/28); no máximo lê os seus
+  dados por API. A vista dele é `apps/dono` (só visualização).
 - **Público (sem login)**: só lê negócios publicados **e aprovados**,
   produtos publicados não ocultos, categorias/planos ativos, páginas
   publicadas, definições e fotos.
@@ -146,7 +149,16 @@ acessos dele):
 5. Migração `foto_url` no Supabase + web Astro a mostrar fotos, definições
    e páginas vindas do painel (hoje a web lê businesses/products sem foto).
 
-Nada disto foi feito aqui: sem gastos, sem deploy, sem segredos reais.
+**Decisão de Samuel (2026-12-28): Render gratuito.** Preparação feita:
+`render.yaml` na raiz (1 web service free, Frankfurt, deploy manual,
+migrações no arranque, health `/saude`), migração inicial versionada em
+`src/migrations/` (schema `payload`, `push: false` contra Postgres),
+primeiro utilizador nasce admin, e guia passo a passo em
+`docs/render-payload.md`. O painel é ferramenta **interna de Samuel/equipa**
+(gerentes dos negócios só visualizam; vista de leitura é frente separada a
+confirmar — permissões não alteradas). Falta: conta Render + valores
+secretos postos por Samuel nos painéis, bucket/token R2 e primeiro deploy.
+Sem gastos, sem deploy feito, sem segredos reais em ficheiros.
 
 ## Faltas registadas (com plano)
 

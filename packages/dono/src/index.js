@@ -1,8 +1,15 @@
-// @produto/dono — lógica da área do dono do negócio.
+// @produto/dono — lógica da área do gerente do negócio (SÓ VISUALIZAÇÃO).
+//
+// Modelo confirmado por Samuel em 2026-12-28: quem gere a plataforma é a
+// equipa interna no Payload (GUI); o gerente apenas visualiza o seu
+// negócio/produtos/estado/métricas e pede alterações à equipa (WhatsApp).
+// Por isso a escrita do gerente está bloqueada aqui na lógica (não só na
+// UI) — ver bloquearEscritaGerente. As funções de validação/payload
+// continuam para a equipa/registo reutilizar, com lista branca.
 //
 // Regras de segurança (defesa em profundidade; a imposição real é a RLS
 // + trigger das migrações 0001–0003 no Supabase):
-//  - O dono só vê/gere negócios com owner_id = o seu uid.
+//  - O gerente só vê negócios com owner_id = o seu uid.
 //  - Nenhum payload do dono leva campos de moderação (status, ativo do
 //    negócio, moderado_por/em, motivo_recusa, is_exemplo, owner_id de
 //    outro): são removidos aqui por lista branca, e o trigger
@@ -21,6 +28,30 @@ export const CAMPOS_PROIBIDOS_DONO = [
   'status', 'moderado_por', 'moderado_em', 'motivo_recusa',
   'is_exemplo', 'created_at', 'updated_at',
 ];
+
+// ---------- Gerente só visualiza (escrita bloqueada) ----------
+export const ESCRITA_GERENTE_PERMITIDA = false;
+export function bloquearEscritaGerente() {
+  throw new Error(
+    'A área do gerente é só para visualizar. Para alterar dados, usa "Pedir alteração" e a equipa trata disso.',
+  );
+}
+
+/**
+ * Link "Pedir alteração" por WhatsApp para o número de apoio da equipa.
+ * Sem número configurado (ou inválido) devolve null — nunca inventa número;
+ * a UI mostra placeholder claro. Número aceite: telemóvel angolano 9xx,
+ * com ou sem indicativo 244.
+ */
+export function linkPedirAlteracao({ numeroApoio, negocioNome, assunto } = {}) {
+  const digitos = String(numeroApoio ?? '').replace(/\D/g, '');
+  const nacional = digitos.startsWith('244') ? digitos.slice(3) : digitos;
+  if (!/^9\d{8}$/.test(nacional)) return null;
+  const partes = ['Olá equipa, sou gerente de um negócio na plataforma e quero pedir uma alteração.'];
+  if (negocioNome) partes.push(`Negócio: ${negocioNome}.`);
+  if (assunto) partes.push(`Alteração: ${assunto}.`);
+  return `https://wa.me/244${nacional}?text=${encodeURIComponent(partes.join(' '))}`;
+}
 
 // ---------- Isolamento por dono ----------
 export function negociosDoDono(negocios, ownerId) {
@@ -369,56 +400,21 @@ export function estadoDemoInicial() {
   };
 }
 
-// Operações demo puras (devolvem novo estado; lançam erro se o dono
-// tentar tocar no que não é dele — espelho da RLS).
-export function demoGuardarNegocio(estado, ownerId, negocioId, dados) {
-  if (!negocioDoDono(estado.negocios, ownerId, negocioId)) {
-    throw new Error('Este negócio não é teu.');
-  }
-  const payload = payloadEdicaoNegocio(dados);
-  return {
-    ...estado,
-    negocios: estado.negocios.map((n) => (n.id === negocioId ? { ...n, ...payload } : n)),
-  };
+// Operações demo de escrita: bloqueadas como no modo real (gerente só
+// visualiza). Mantidas como funções para qualquer chamada antiga falhar
+// com mensagem clara em vez de escrever.
+export function demoGuardarNegocio() {
+  bloquearEscritaGerente();
 }
 
-export function demoCriarNegocio(estado, ownerId, dados, categoriaId, novoId) {
-  const payload = payloadNovoNegocio(dados, ownerId, categoriaId);
-  const negocio = {
-    ...payload, id: novoId, telefone: null,
-    condicoes_entrega: null, condicoes_garantia: null, promocao: null,
-    status: 'pendente', ativo: false, is_exemplo: true,
-    created_at: new Date().toISOString(),
-  };
-  const privados = dados.nif
-    ? [...(estado.privados ?? []), { business_id: novoId, nif: dados.nif }]
-    : (estado.privados ?? []);
-  return { estado: { ...estado, negocios: [negocio, ...estado.negocios], privados }, negocio };
+export function demoCriarNegocio() {
+  bloquearEscritaGerente();
 }
 
-export function demoGuardarProduto(estado, ownerId, produtoId, negocioId, dados, novoId) {
-  if (!negocioDoDono(estado.negocios, ownerId, negocioId)) {
-    throw new Error('Este negócio não é teu.');
-  }
-  const payload = payloadProduto(dados, negocioId);
-  if (produtoId) {
-    if (!produtoDoDono(estado.produtos, estado.negocios, ownerId, produtoId)) {
-      throw new Error('Este produto não é teu.');
-    }
-    return {
-      ...estado,
-      produtos: estado.produtos.map((p) => (p.id === produtoId ? { ...p, ...payload } : p)),
-    };
-  }
-  return {
-    ...estado,
-    produtos: [{ ...payload, id: novoId, is_exemplo: true }, ...estado.produtos],
-  };
+export function demoGuardarProduto() {
+  bloquearEscritaGerente();
 }
 
-export function demoApagarProduto(estado, ownerId, produtoId) {
-  if (!produtoDoDono(estado.produtos, estado.negocios, ownerId, produtoId)) {
-    throw new Error('Este produto não é teu.');
-  }
-  return { ...estado, produtos: estado.produtos.filter((p) => p.id !== produtoId) };
+export function demoApagarProduto() {
+  bloquearEscritaGerente();
 }

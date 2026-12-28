@@ -47,7 +47,7 @@ export default function Login() {
 
   return (
     <>
-      <h1>{modo === 'entrar' ? 'Entrar na área do dono' : 'Criar conta de dono'}</h1>
+      <h1>{modo === 'entrar' ? 'Entrar na área do gerente' : 'Criar conta de gerente'}</h1>
       <form onSubmit={submeter}>
         <label>Email <input type="email" required value={email}
           onChange={(e) => setEmail(e.target.value)} /></label>

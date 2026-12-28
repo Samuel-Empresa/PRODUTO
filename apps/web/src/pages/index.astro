@@ -26,12 +26,16 @@ const exemplos = [
 >
   <header class="hero">
     <div class="hero-inner">
-      <div class="marca">PRODUTO <span class="selo">nome temporário · MVP</span></div>
-      <h1>O que procuras em Luanda?</h1>
-      <p class="lead">
-        Escreve ou fala como falas com uma pessoa. Mostramos negócios
-        locais com preço e contacto directo no WhatsApp.
-      </p>
+      <div class="topo-barra">
+        <span class="topo-icone" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+        <span class="topo-direita">
+          <button type="button" class="topo-tema" id="btn-tema" aria-label="Alternar modo escuro/claro"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5Z"/></svg></button>
+          <span class="topo-avatar" aria-hidden="true">P</span>
+        </span>
+      </div>
+      <div class="logo-grande" aria-label="PRODUTO (nome temporário)"><span class="lg1">P</span><span class="lg2">R</span><span class="lg3">O</span><span class="lg4">D</span><span class="lg5">U</span><span class="lg6">T</span><span class="lg7">O</span></div>
+      <p class="logo-sub">Negócios locais de Luanda · nome temporário</p>
+      <h1 class="sr-only">O que procuras em Luanda?</h1>
       {/* Barra de pesquisa em pílula (padrão Discover adaptado):
           lupa à esquerda, microfone (voz real) e câmara à direita.
           A câmara é só visual por agora — foto-busca é funcionalidade
@@ -48,10 +52,12 @@ const exemplos = [
             id="campo-busca"
             type="search"
             name="q"
-            placeholder="Pesquisa em Luanda: arroz a 750Kz…"
+            placeholder="Pesquisa em Luanda"
             autocomplete="off"
             enterkeyhint="search"
           />
+          <button type="button" class="btn-icone btn-limpar" id="btn-limpar" aria-label="Limpar pesquisa" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+          <span class="busca-sep" aria-hidden="true"></span>
           <button type="button" class="btn-icone btn-voz" id="btn-voz"
             aria-label="Iniciar busca por voz" aria-pressed="false" title="Falar">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -106,8 +112,35 @@ const exemplos = [
     <p class="resumo" id="resumo" aria-live="polite">Negócios em destaque em Luanda</p>
     <p class="resumo-detalhe" id="resumo-detalhe"></p>
     <button type="button" class="btn-ouvir" id="btn-ouvir" hidden>Ouvir a resposta</button>
+    <nav class="separadores" id="separadores" aria-label="Tipos de resultado" hidden>
+      <button type="button" data-sep="ia">✦ Modo IA</button>
+      <button type="button" data-sep="todos" class="ativo" aria-current="page">Todos</button>
+      <button type="button" data-sep="negocios">Negócios</button>
+      <button type="button" data-sep="produtos">Produtos</button>
+      <button type="button" data-sep="imagens">Imagens</button>
+      <button type="button" data-sep="videos">Vídeos</button>
+    </nav>
+    <section class="visao-ia" id="visao-ia" hidden aria-label="Visão geral da IA">
+      <p class="visao-rotulo">✦ Visão geral IA</p>
+      <h2 class="visao-titulo" id="visao-titulo"></h2>
+      <div class="visao-imagem" id="visao-imagem"></div>
+      <p class="visao-texto" id="visao-texto"></p>
+    </section>
     <section class="feed" id="feed" aria-label="Resultados">
       {inicial.map((r) => <Fragment set:html={cartaoResultado(r)} />)}
+    </section>
+    <section class="lista-resultados" id="lista-resultados" aria-label="Resultados em lista" hidden></section>
+    <section class="perguntas" id="perguntas" hidden aria-label="As pessoas também perguntam">
+      <h2>As pessoas também perguntam</h2>
+      <div id="perguntas-lista"></div>
+    </section>
+    <section class="grelha-sec" id="grelha-sec" hidden aria-label="Produtos em destaque">
+      <h2>Produtos</h2>
+      <div class="grelha" id="grelha"></div>
+    </section>
+    <section class="relacionadas" id="relacionadas" hidden aria-label="Pesquisas relacionadas">
+      <h2>As pessoas também pesquisam</h2>
+      <div id="relacionadas-lista"></div>
     </section>
 
     <section class="assistente" aria-labelledby="assistente-titulo">
@@ -166,7 +199,7 @@ const exemplos = [
     import { carregarCatalogo, formatarKz } from '../lib/catalogo';
     import { Buscador, extrairIntencao } from '../lib/busca';
     import { criarBuscaVoz } from '../lib/voz';
-    import { cartaoResultado, escapar } from '../lib/render';
+    import { cartaoGrelha, cartaoResultado, capaCartao, escapar, resultadoLista } from '../lib/render';
     import { perguntarAssistente } from '../lib/assistente';
     import { registarBuscaAgregada } from '../lib/registo-busca';
     import type { Resultado } from '../lib/busca';
@@ -178,6 +211,15 @@ const exemplos = [
     const aviso = document.getElementById('aviso-fonte')!;
     const btnOuvir = document.getElementById('btn-ouvir') as HTMLButtonElement;
     const estadoVoz = document.getElementById('estado-voz')!;
+    const btnLimpar = document.getElementById('btn-limpar') as HTMLButtonElement;
+    const separadores = document.getElementById('separadores')!;
+    const visaoIa = document.getElementById('visao-ia')!;
+    const listaRes = document.getElementById('lista-resultados')!;
+    const perguntasSec = document.getElementById('perguntas')!;
+    const grelhaSec = document.getElementById('grelha-sec')!;
+    const relacionadasSec = document.getElementById('relacionadas')!;
+    let ultimosResultados: Resultado[] = [];
+    let ultimaConsulta = '';
 
     let buscador: Buscador | null = null;
     let posicao: { latitude: number; longitude: number } | null = null;
@@ -241,9 +283,49 @@ const exemplos = [
       ].filter(Boolean);
       detalhe.textContent = consulta && filtros.length ? `Filtro: ${filtros.join(' · ')}` : '';
       btnOuvir.hidden = !consulta || !('speechSynthesis' in window);
-      feed.innerHTML = resultados.length
-        ? resultados.map(cartaoResultado).join('')
-        : `<div class="vazio"><strong>Sem resultados.</strong><br/>${escapar(ultimoResumo)}</div>`;
+      ultimosResultados = resultados; ultimaConsulta = consulta;
+      btnLimpar.hidden = !consulta;
+      document.body.classList.toggle('pesquisando', Boolean(consulta));
+      if (!consulta) {
+        separadores.hidden = visaoIa.hidden = listaRes.hidden = true;
+        perguntasSec.hidden = grelhaSec.hidden = relacionadasSec.hidden = true;
+        feed.hidden = false;
+        feed.innerHTML = resultados.length ? resultados.map(cartaoResultado).join('') : feed.innerHTML;
+      } else {
+        separadores.hidden = false;
+        feed.hidden = true;
+        // Visão geral IA: título = termo, imagem do 1.º resultado, texto = resumo real
+        visaoIa.hidden = !resultados.length;
+        if (resultados.length) {
+          document.getElementById('visao-titulo')!.textContent =
+            resultados[0].produto.nome;
+          document.getElementById('visao-imagem')!.innerHTML =
+            capaCartao(resultados[0].negocio, resultados[0].produto);
+          document.getElementById('visao-texto')!.textContent = ultimoResumo;
+        }
+        listaRes.hidden = false;
+        listaRes.innerHTML = resultados.length
+          ? resultados.map(resultadoLista).join('')
+          : `<div class="vazio"><strong>Sem resultados.</strong><br/>${escapar(ultimoResumo)}</div>`;
+        // Perguntas relacionadas (acordeão) geradas do termo, respostas do catálogo
+        const termo = consulta.replace(/\s+/g, ' ').trim();
+        const perguntas = [
+          [`Onde compro ${termo} em Luanda?`, ultimoResumo],
+          [`Qual é o preço de ${termo}?`, resultados.length ? `A partir de ${formatarKz(Math.min(...resultados.map((r) => r.produto.precoKz)))} nos negócios encontrados.` : 'Ainda sem preços no catálogo para esta procura.'],
+          [`Como falo com a loja?`, 'Toca em “Conversar WhatsApp” no resultado e fala directamente com o negócio.'],
+        ];
+        perguntasSec.hidden = false;
+        document.getElementById('perguntas-lista')!.innerHTML = perguntas.map(([q, a]) =>
+          `<details class="pergunta"><summary>${escapar(q)}<span aria-hidden="true">⌄</span></summary><p>${escapar(a)}</p></details>`).join('');
+        grelhaSec.hidden = !resultados.length;
+        document.getElementById('grelha')!.innerHTML = resultados.map(cartaoGrelha).join('');
+        const rel = [...new Set(resultados.flatMap((r) => [r.produto.nome, `${r.negocio.categoria} em ${r.negocio.bairro ?? 'Luanda'}`, `${termo} mais barato`]))].slice(0, 6);
+        relacionadasSec.hidden = !rel.length;
+        document.getElementById('relacionadas-lista')!.innerHTML = rel.map((t) =>
+          `<button type="button" class="relacionada" data-rel="${escapar(t)}"><span>${escapar(t)}</span><span class="rel-lupa" aria-hidden="true">⌕</span></button>`).join('');
+        document.querySelectorAll<HTMLButtonElement>('[data-rel]').forEach((b) =>
+          b.addEventListener('click', () => { campo.value = b.dataset.rel ?? ''; void pesquisar(); window.scrollTo({ top: 0 }); }));
+      }
       const url = consulta ? `?q=${encodeURIComponent(consulta)}` : location.pathname;
       history.replaceState(null, '', url);
       // Registo agregado (consulta normalizada + nº de resultados, sem
@@ -303,7 +385,8 @@ const exemplos = [
           const { resultados } = await pesquisar(pergunta);
           const resposta = await perguntarAssistente(pergunta, resultados, { posicao });
           if (resposta.resultados.length) {
-            feed.innerHTML = resposta.resultados.map(cartaoResultado).join('');
+            listaRes.innerHTML = resposta.resultados.map(resultadoLista).join('');
+            document.getElementById('grelha')!.innerHTML = resposta.resultados.map(cartaoGrelha).join('');
           }
           ultimoResumo = resposta.resumo;
           resumo.textContent = resposta.resumo;
@@ -315,6 +398,45 @@ const exemplos = [
           campoChat.focus();
         }
       })();
+    });
+
+    btnLimpar.addEventListener('click', () => {
+      campo.value = ''; void pesquisar(''); campo.focus(); window.scrollTo({ top: 0 });
+    });
+    campo.addEventListener('input', () => { btnLimpar.hidden = !campo.value; });
+    // Tema claro/escuro manual (guardado neste telemóvel)
+    const btnTema = document.getElementById('btn-tema')!;
+    const temaGuardado = localStorage.getItem('produto-tema');
+    if (temaGuardado) document.documentElement.dataset.tema = temaGuardado;
+    btnTema.addEventListener('click', () => {
+      const atual = document.documentElement.dataset.tema;
+      const escuro = atual ? atual === 'escuro' : matchMedia('(prefers-color-scheme: dark)').matches;
+      const novo = escuro ? 'claro' : 'escuro';
+      document.documentElement.dataset.tema = novo;
+      localStorage.setItem('produto-tema', novo);
+    });
+    // Separadores: filtram a vista (sem inventar conteúdo de vídeo)
+    separadores.querySelectorAll<HTMLButtonElement>('[data-sep]').forEach((b) => {
+      b.addEventListener('click', () => {
+        separadores.querySelectorAll('button').forEach((x) => { x.classList.remove('ativo'); x.removeAttribute('aria-current'); });
+        b.classList.add('ativo'); b.setAttribute('aria-current', 'page');
+        const sep = b.dataset.sep;
+        visaoIa.hidden = !(sep === 'todos' || sep === 'ia') || !ultimosResultados.length;
+        listaRes.hidden = sep === 'imagens' || sep === 'videos';
+        grelhaSec.hidden = !(sep === 'todos' || sep === 'produtos' || sep === 'imagens') || !ultimosResultados.length;
+        perguntasSec.hidden = sep !== 'todos';
+        relacionadasSec.hidden = sep !== 'todos';
+        if (sep === 'videos') {
+          listaRes.hidden = false;
+          listaRes.innerHTML = '<div class="vazio"><strong>Vídeos em breve.</strong><br/>Os negócios ainda não publicam vídeos aqui. Vê os resultados em “Todos”.</div>';
+        }
+        if (sep === 'negocios') {
+          const vistos = new Set<string>();
+          listaRes.innerHTML = ultimosResultados.filter((r) => !vistos.has(r.negocio.slug) && vistos.add(r.negocio.slug)).map(resultadoLista).join('');
+        } else if (sep === 'todos' || sep === 'produtos') {
+          listaRes.innerHTML = ultimosResultados.map(resultadoLista).join('');
+        }
+      });
     });
 
     // Ouvir a resposta (síntese de voz do browser, sem custo).

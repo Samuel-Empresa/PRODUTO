@@ -2,7 +2,7 @@ import './globals.css';
 import Topo from '../components/Topo.jsx';
 
 export const metadata = {
-  title: 'PRODUTO — Área do dono',
+  title: 'PRODUTO — Área do gerente (só visualização)',
   robots: { index: false, follow: false },
 };
 

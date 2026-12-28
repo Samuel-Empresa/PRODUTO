@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { campoSoAdmin, comLogin, escritaDoDono, leituraCatalogo, soAdmin } from '../lib/acesso'
+import { campoSoAdmin, leituraCatalogo, soAdmin } from '../lib/acesso'
 import { negocioNovoDoDono, preencherSlug, syncApagarNegocio, syncNegocio } from '../lib/hooks'
 
 export const MUNICIPIOS_LUANDA = [
@@ -26,8 +26,9 @@ export const Businesses: CollectionConfig = {
   versions: { drafts: true },
   access: {
     read: leituraCatalogo({ estadoModeracao: { equals: 'aprovado' } }),
-    create: comLogin,
-    update: escritaDoDono,
+    // Gestão só interna (admin/equipa). Gerente só lê os seus.
+    create: soAdmin,
+    update: soAdmin,
     delete: soAdmin,
   },
   hooks: {

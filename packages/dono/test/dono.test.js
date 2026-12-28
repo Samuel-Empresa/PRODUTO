@@ -7,6 +7,7 @@ import {
   validarNovoNegocio, payloadNovoNegocio, validarProdutoDono, payloadProduto,
   estadoDemoInicial, demoGuardarNegocio, demoCriarNegocio,
   demoGuardarProduto, demoApagarProduto,
+  ESCRITA_GERENTE_PERMITIDA, bloquearEscritaGerente, linkPedirAlteracao,
 } from '../src/index.js';
 import { validarHorario } from '../../registo/src/index.js';
 
@@ -54,23 +55,21 @@ test('payload de edição nunca leva campos de moderação (anti-auto-aprovaçã
   assert.ok(!('ativo' in payload) && !('owner_id' in payload) && !('slug' in payload));
 });
 
-test('demo: editar negócio próprio não muda status; negócio de outro é recusado', () => {
+test('gerente só visualiza: escrita demo bloqueada (negócio próprio ou de outro)', () => {
   const estado = estadoDemoInicial();
-  const depois = demoGuardarNegocio(estado, DONO_DEMO_ID, 'neg-demo-2', {
-    name: 'Barbearia Nova', bairro: 'Kilamba Kiaxi', whatsapp: '+244923000002',
-    status: 'ativo', ativo: true, // tentativa de auto-aprovação: ignorada
-  });
-  const editado = depois.negocios.find((n) => n.id === 'neg-demo-2');
-  assert.equal(editado.name, 'Barbearia Nova');
-  assert.equal(editado.status, 'pendente');
-  assert.equal(editado.ativo, false);
+  assert.equal(ESCRITA_GERENTE_PERMITIDA, false);
+  assert.throws(() => bloquearEscritaGerente(), /só para visualizar/);
   assert.throws(
-    () => demoGuardarNegocio(estado, DONO_DEMO_ID, 'neg-outro', { name: 'Roubado' }),
-    /não é teu/,
+    () => demoGuardarNegocio(estado, DONO_DEMO_ID, 'neg-demo-2', { name: 'Barbearia Nova' }),
+    /só para visualizar/,
+  );
+  assert.throws(
+    () => demoCriarNegocio(estado, DONO_DEMO_ID, {}, null, 'x'),
+    /só para visualizar/,
   );
 });
 
-test('novo negócio do dono nasce pendente e payload sem status/ativo/NIF', () => {
+test('payload de novo negócio sem status/ativo/NIF (nasce pendente no servidor)', () => {
   const estado = estadoDemoInicial();
   const { ok, erros, dados, categoriaId } = validarNovoNegocio({
     nome: 'Padaria do Bairro', categoria: 'alimentar', bairro: 'Cazenga',
@@ -86,14 +85,8 @@ test('novo negócio do dono nasce pendente e payload sem status/ativo/NIF', () =
   for (const campo of ['status', 'ativo', 'is_exemplo', 'nif', 'moderado_por']) {
     assert.ok(!(campo in payload), campo);
   }
-  const { estado: depois, negocio } = demoCriarNegocio(
-    estado, DONO_DEMO_ID, dados, categoriaId, 'neg-novo');
-  assert.equal(negocio.status, 'pendente');
-  assert.equal(negocio.ativo, false);
-  assert.equal(negociosDoDono(depois.negocios, DONO_DEMO_ID).length, 3);
-  // NIF fica nos dados privados, fora do negócio público.
-  assert.deepEqual(depois.privados, [{ business_id: 'neg-novo', nif: '5123456789' }]);
-  assert.ok(!('nif' in negocio));
+  // Gerente não cria negócio nesta área (só visualiza); o payload acima
+  // é o que a equipa/registo usa e nasce pendente pelo trigger.
   assert.throws(() => payloadNovoNegocio(dados, null, categoriaId), /entrar na conta/);
 });
 
@@ -132,25 +125,32 @@ test('payload de produto é lista branca (sem is_exemplo nem campos extra)', () 
   assert.throws(() => payloadProduto({ nome: 'Arroz' }, null), /Escolhe o negócio/);
 });
 
-test('demo CRUD de produtos respeita isolamento', () => {
-  let estado = estadoDemoInicial();
-  estado = demoGuardarProduto(estado, DONO_DEMO_ID, null, 'neg-demo-1',
-    { nome: 'Feijão 1 kg', precoKz: 900, stock: 10, categoriaId: 'cat-alimentar' }, 'prod-novo');
-  assert.equal(produtosDoNegocio(estado.produtos, 'neg-demo-1').length, 3);
-
-  estado = demoGuardarProduto(estado, DONO_DEMO_ID, 'prod-novo', 'neg-demo-1',
-    { nome: 'Feijão 1 kg', precoKz: 850, stock: 9, categoriaId: 'cat-alimentar' });
-  assert.equal(estado.produtos.find((p) => p.id === 'prod-novo').price_kz, 850);
-
-  // Criar/editar/apagar no negócio ou produto de outro dono: recusado.
-  assert.throws(() => demoGuardarProduto(estado, DONO_DEMO_ID, null, 'neg-outro',
-    { nome: 'X', precoKz: 1, categoriaId: 'cat-outra' }, 'prod-x'), /não é teu/);
-  assert.throws(() => demoGuardarProduto(estado, DONO_DEMO_ID, 'prod-outro', 'neg-demo-1',
-    { nome: 'X', precoKz: 1, categoriaId: 'cat-outra' }), /não é teu/);
-  assert.throws(() => demoApagarProduto(estado, DONO_DEMO_ID, 'prod-outro'), /não é teu/);
-
-  estado = demoApagarProduto(estado, DONO_DEMO_ID, 'prod-novo');
+test('gerente só visualiza: criar/editar/apagar produto bloqueado', () => {
+  const estado = estadoDemoInicial();
+  assert.throws(() => demoGuardarProduto(estado, DONO_DEMO_ID, null, 'neg-demo-1',
+    { nome: 'Feijão 1 kg', precoKz: 900, categoriaId: 'cat-alimentar' }, 'prod-novo'),
+    /só para visualizar/);
+  assert.throws(() => demoGuardarProduto(estado, DONO_DEMO_ID, 'prod-demo-1', 'neg-demo-1',
+    { nome: 'X', precoKz: 1, categoriaId: 'cat-alimentar' }), /só para visualizar/);
+  assert.throws(() => demoApagarProduto(estado, DONO_DEMO_ID, 'prod-demo-1'),
+    /só para visualizar/);
+  // Nada mudou no estado demo.
   assert.equal(produtosDoNegocio(estado.produtos, 'neg-demo-1').length, 2);
+});
+
+test('pedir alteração: link WhatsApp só com número de apoio válido', () => {
+  const link = linkPedirAlteracao({
+    numeroApoio: '+244 923 000 999', negocioNome: 'Mercearia Exemplo',
+    assunto: 'mudar o preço do arroz para 800 Kz',
+  });
+  assert.ok(link.startsWith('https://wa.me/244923000999?text='));
+  assert.ok(decodeURIComponent(link).includes('Mercearia Exemplo'));
+  assert.ok(decodeURIComponent(link).includes('800 Kz'));
+  // Sem número configurado ou inválido: null (UI mostra placeholder).
+  assert.equal(linkPedirAlteracao({ negocioNome: 'X' }), null);
+  assert.equal(linkPedirAlteracao({ numeroApoio: '' }), null);
+  assert.equal(linkPedirAlteracao({ numeroApoio: '12345' }), null);
+  assert.equal(linkPedirAlteracao({ numeroApoio: '+244 823 000 999' }), null);
 });
 
 test('disponibilidade e estado para o dono em português simples', () => {
@@ -187,8 +187,7 @@ test('município: registo guarda, edição valida, payload leva (migração 0006
   assert.equal(ok, true);
   const payload = payloadNovoNegocio(dados, DONO_DEMO_ID, categoriaId);
   assert.equal(payload.municipio, 'Kilamba Kiaxi'); // normalizado
-  const { negocio } = demoCriarNegocio(estado, DONO_DEMO_ID, dados, categoriaId, 'neg-zona');
-  assert.equal(negocio.municipio, 'Kilamba Kiaxi');
+  // (Gerente não cria: payload é para a equipa/registo usar.)
 
   // Edição: município válido normaliza e passa na lista branca;
   // inválido dá erro por campo; vazio = ainda por indicar (null),

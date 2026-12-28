@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { campoSoAdmin, comLogin, escritaDoDono, leituraCatalogo } from '../lib/acesso'
+import { campoSoAdmin, leituraCatalogo, soAdmin } from '../lib/acesso'
 import { produtoDoDono, syncApagarProduto, syncProduto } from '../lib/hooks'
 
 /**
@@ -19,9 +19,9 @@ export const Products: CollectionConfig = {
   versions: { drafts: true },
   access: {
     read: leituraCatalogo({ disponibilidade: { not_equals: 'oculto' } }),
-    create: comLogin,
-    update: escritaDoDono,
-    delete: escritaDoDono,
+    create: soAdmin,
+    update: soAdmin,
+    delete: soAdmin,
   },
   hooks: {
     beforeChange: [produtoDoDono],

@@ -3,9 +3,9 @@ import type { CollectionConfig } from 'payload'
 import { campoSoAdmin, ehAdmin, soAdmin } from '../lib/acesso'
 
 /**
- * Utilizadores do painel. Admin gere tudo; dono gere os seus negócios,
- * produtos e fotos. Contas novas são criadas pelo admin aqui no painel
- * (sem código) — o registo público de donos continua no Supabase Auth.
+ * Utilizadores. Painel interno só para admin/equipa (Samuel, 2026-12-28);
+ * gerente/dono não entra aqui nem gere negócios/produtos/fotos — apenas
+ * visualiza na área do gerente (apps/dono). Contas criadas pelo admin.
  */
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -17,6 +17,23 @@ export const Users: CollectionConfig = {
     description: 'Quem entra no painel: administradores e donos de negócio.',
   },
   auth: true,
+  hooks: {
+    beforeChange: [
+      // O PRIMEIRO utilizador de sempre (criado no ecrã inicial do /admin
+      // numa instalação nova, ex.: Render) tem de nascer administrador —
+      // senão nascia "dono" (default) e ninguém conseguia gerir a
+      // plataforma. A partir do segundo, vale o que o admin escolher.
+      async ({ data, operation, req }) => {
+        if (operation !== 'create') return data
+        const { totalDocs } = await req.payload.count({
+          collection: 'users',
+          overrideAccess: true,
+        })
+        if (totalDocs === 0) return { ...data, role: 'admin' }
+        return data
+      },
+    ],
+  },
   access: {
     // Admin vê todos; cada dono só se vê a si próprio.
     read: ({ req: { user } }) => {
@@ -25,13 +42,11 @@ export const Users: CollectionConfig = {
       return { id: { equals: user.id } }
     },
     create: soAdmin,
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      if (ehAdmin(user as never)) return true
-      return { id: { equals: user.id } }
-    },
+    // Gestão de contas só interna. Gerente lê-se a si próprio (read acima),
+    // mas não edita nem entra no painel interno.
+    update: soAdmin,
     delete: soAdmin,
-    admin: ({ req: { user } }) => Boolean(user),
+    admin: ({ req: { user } }) => ehAdmin(user as never),
   },
   fields: [
     {
@@ -49,11 +64,11 @@ export const Users: CollectionConfig = {
       defaultValue: 'dono',
       options: [
         { label: 'Administrador (gere tudo)', value: 'admin' },
-        { label: 'Dono de negócio (só os seus)', value: 'dono' },
+        { label: 'Gerente de negócio (só visualiza)', value: 'dono' },
       ],
       // Só o admin muda o tipo de conta — um dono nunca se promove a admin.
       access: { create: campoSoAdmin, update: campoSoAdmin },
-      admin: { description: 'Administrador vê tudo. Dono só vê os seus negócios, produtos e fotos.' },
+      admin: { description: 'Administrador/equipa gere tudo no painel interno. Gerente (dono) só visualiza na área do gerente, não gere aqui.' },
     },
     {
       name: 'telefone',

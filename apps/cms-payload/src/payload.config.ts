@@ -23,6 +23,16 @@ const dirname = path.dirname(filename)
 const databaseUrl = process.env.DATABASE_URL || 'file:./cms-local.db'
 const ehPostgres = databaseUrl.startsWith('postgres')
 
+// Endereço público do painel. No Render, RENDER_EXTERNAL_URL é dado pela
+// plataforma; NEXT_PUBLIC_SERVER_URL manda quando há domínio próprio.
+const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || process.env.RENDER_EXTERNAL_URL || undefined
+
+// O pooler do Supabase exige TLS. A connection string copiada do painel nem
+// sempre traz sslmode, por isso força-se aqui só para hosts do Supabase
+// (a menos que a string peça explicitamente sslmode=disable).
+const precisaSslSupabase =
+  ehPostgres && /supabase\.(co|com)/.test(databaseUrl) && !databaseUrl.includes('sslmode=disable')
+
 /**
  * Painel de conteúdo da plataforma (Payload CMS 3 dentro do Next.js).
  *
@@ -53,11 +63,26 @@ export default buildConfig({
   globals: [SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
+  serverURL: serverUrl,
+  cors: serverUrl ? [serverUrl] : undefined,
+  csrf: serverUrl ? [serverUrl] : undefined,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db: ehPostgres
     ? postgresAdapter({
-        pool: { connectionString: databaseUrl },
+        pool: {
+          connectionString: databaseUrl,
+          // Instância pequena (Render free) + session pooler do Supabase:
+          // poucas ligações, libertadas depressa.
+          max: 5,
+          idleTimeoutMillis: 30000,
+          connectionTimeoutMillis: 10000,
+          ...(precisaSslSupabase ? { ssl: { rejectUnauthorized: false } } : {}),
+        },
         schemaName: process.env.PAYLOAD_DB_SCHEMA || 'payload',
+        // Nunca sincronizar o schema "a olho" (push) contra Postgres:
+        // produção só muda por migrações versionadas em src/migrations,
+        // geradas com `npm run payload -- migrate:create <nome>` e revistas.
+        push: false,
       })
     : sqliteAdapter({ client: { url: databaseUrl } }),
   sharp,

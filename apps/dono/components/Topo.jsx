@@ -12,16 +12,16 @@ export default function Topo() {
   useEffect(() => {
     const s = sessaoAtual();
     setSessao(s);
-    // Fora do modo demo, sem login não há área do dono (RLS também bloqueia).
+    // Fora do modo demo, sem login não há área do gerente (RLS também bloqueia).
     if (!MODO_DEMO && !s && pathname !== '/login') router.replace('/login');
   }, [pathname, router]);
 
   return (
     <>
       <header className="topo">
-        <strong>PRODUTO — Área do dono</strong>
+        <strong>PRODUTO — Área do gerente</strong>
         <nav>
-          <Link href="/">Os meus negócios</Link>
+          <Link href="/">O meu negócio</Link>
         </nav>
         <span style={{ marginLeft: 'auto' }} className="muted">
           {MODO_DEMO ? 'modo demo' : sessao?.email}

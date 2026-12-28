@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { comLogin, ehAdmin, escritaDoDono } from '../lib/acesso'
+import { ehAdmin, soAdmin } from '../lib/acesso'
 import { fotoDoDono } from '../lib/hooks'
 
 /**
@@ -18,11 +18,11 @@ export const Media: CollectionConfig = {
     description: 'Fotos dos negócios e produtos. Envia aqui ou dentro de cada negócio/produto.',
   },
   access: {
-    // Fotos são públicas (aparecem no catálogo); mexer só dono/admin.
+    // Fotos são públicas (aparecem no catálogo); mexer só admin/equipa.
     read: () => true,
-    create: comLogin,
-    update: escritaDoDono,
-    delete: escritaDoDono,
+    create: soAdmin,
+    update: soAdmin,
+    delete: soAdmin,
   },
   hooks: { beforeChange: [fotoDoDono] },
   fields: [

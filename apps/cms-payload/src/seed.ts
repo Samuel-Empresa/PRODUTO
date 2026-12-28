@@ -1,5 +1,5 @@
 /**
- * Seed de demonstração local (idempotente): admin + 2 donos + categorias +
+ * Seed de demonstração local (idempotente): admin + 2 gerentes demo (só leitura) + categorias +
  * planos + definições. Só para prova local — senhas de demonstração, nunca
  * usar em produção. Corre com: npm run seed
  */

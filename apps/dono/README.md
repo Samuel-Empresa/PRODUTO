@@ -1,11 +1,13 @@
-# PRODUTO — Área do dono do negócio (Next.js)
+# PRODUTO — Área do gerente do negócio (Next.js, só visualização)
 
-Onde o dono gere o seu catálogo: os seus negócios, dados básicos
-(nome, categoria, bairro, WhatsApp, horário, descrição, entrega/
-garantia/promoção) e CRUD de produtos/serviços (nome, preço KZ,
-stock, disponibilidade, categoria, descrição). App separada do
-`apps/admin` de propósito: o dono nunca vê moderação nem dados de
-outros; o admin é interno. Export estático (`output: 'export'`,
+Modelo confirmado por Samuel em 2026-12-28: quem gere a plataforma é a
+equipa interna no Payload (GUI); o gerente **apenas visualiza** o seu
+negócio, produtos/preços, estado e métricas/contactos, e pede alterações
+à equipa com o botão **“Pedir alteração”** (WhatsApp). Não há
+criar/editar/apagar nesta área — a escrita está bloqueada também na
+lógica (`bloquearEscritaGerente` em `packages/dono`, testado), não só
+escondida na UI. App separada de propósito: o gerente nunca vê moderação
+nem dados de outros. Export estático (`output: 'export'`,
 pasta `out/`) alojado no Cloudflare Pages (plano gratuito, noindex):
 pré-visualização em https://produto-dono-preview.pages.dev/
 (modo real com a publishable key; login do dono necessário).
@@ -39,27 +41,26 @@ conta nem chave.
 2. O dono cria conta/entrar em `/login` (Supabase Auth email/senha).
    Se a confirmação por email estiver ativa no projeto, ele confirma
    primeiro e depois entra.
-3. A RLS das migrações 0001–0003 já cobre a área do dono — **não foi
-   precisa migração nova**: "dono gere negocio/produtos/dados privados"
-   (`owner_id = auth.uid()`), leitura do próprio registo mesmo pendente,
-   e o trigger `proteger_moderacao()` força `pendente` na criação e
-   bloqueia o dono de mudar status/moderado_por/motivo_recusa
-   (anti-auto-aprovação). Os payloads da app também nunca levam esses
-   campos (lista branca em `packages/dono`, testada).
-4. Negócio novo registado aqui nasce **pendente**; o admin aprova no
-   `apps/admin` (Moderação) antes de aparecer nas buscas. NIF, se dado,
-   vai para `business_private` (sem leitura pública).
+3. A RLS das migrações 0001–0003 continua como está (isolamento
+   `owner_id = auth.uid()`, leitura do próprio registo mesmo pendente,
+   trigger `proteger_moderacao()` anti-auto-aprovação) — **sem migração
+   nova nem enfraquecer segurança**. Nota honesta: a RLS ainda permitiria
+   escrita do dono por API direta; esta app já não a usa nem expõe, e
+   apertar a RLS para só-leitura é migração futura a aprovar por Samuel.
+4. **“Pedir alteração”**: define `NEXT_PUBLIC_WHATSAPP_APOIO` (número real
+   da equipa, decidido por Samuel) no deploy. Sem número, o botão fica
+   desativado com aviso — nunca se inventa contacto.
 
 ## O que faz
 
-- **Os meus negócios**: só os da conta (`owner_id = auth.uid()`), com
+- **O meu negócio**: só os da conta (`owner_id = auth.uid()`), com
   estado em português simples (em análise / visível nas buscas / não
-  aprovado + motivo / suspenso) e registo de novo negócio validado
-  (`packages/registo` + `packages/dono`, erros por campo).
-- **Gerir negócio**: editar dados básicos; estado é só leitura.
-- **Produtos/serviços**: criar, editar, mostrar/ocultar, apagar
-  (com confirmação), preço formatado em Kz, stock/esgotado/oculto.
+  aprovado + motivo / suspenso).
+- **Ver negócio**: dados básicos e estado, só leitura.
+- **Produtos/serviços**: lista com preço em Kz, stock e disponibilidade,
+  só leitura; cada linha tem “Pedir alteração”.
+- **Métricas**: contactos WhatsApp e visualizações (7/30 dias).
 
 Login via Supabase Auth REST (email/senha), dados via PostgREST com o
-JWT do dono — sem SDK, sem secrets no código. Lógica testada em
-`packages/dono/test/` (isolamento, payloads sem moderação, validação).
+JWT do gerente — sem SDK, sem secrets no código. Lógica testada em
+`packages/dono/test/` (isolamento, escrita bloqueada, link de pedido).

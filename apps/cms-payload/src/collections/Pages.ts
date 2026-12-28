@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { soAdmin } from '../lib/acesso'
+import { ehAdmin, soAdmin } from '../lib/acesso'
 import { slugDoNome } from '../lib/hooks'
 
 /**
@@ -18,8 +18,9 @@ export const Pages: CollectionConfig = {
   },
   versions: { drafts: true },
   access: {
+    // Rascunhos só admin/equipa; gerente/público só publicado.
     read: ({ req: { user } }) =>
-      user ? true : ({ _status: { equals: 'published' } } as never),
+      ehAdmin(user as never) ? true : ({ _status: { equals: 'published' } } as never),
     create: soAdmin,
     update: soAdmin,
     delete: soAdmin,

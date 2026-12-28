@@ -4,12 +4,12 @@
 // (rewrite 200, URL intacto) e o componente cliente lê o id real
 // do URL. Os dados vêm do Supabase REST no browser (RLS por dono),
 // por isso nenhum dado de negócio fica gravado no HTML.
-import GerirNegocio from './GerirNegocio.jsx';
+import VerNegocio from './GerirNegocio.jsx';
 
 export function generateStaticParams() {
   return [{ id: 'demo' }];
 }
 
 export default function PaginaNegocio() {
-  return <GerirNegocio />;
+  return <VerNegocio />;
 }
