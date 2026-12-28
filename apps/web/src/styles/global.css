@@ -974,3 +974,47 @@ body.modo-ia-ativo .linha-chat input{
   font-size:13px;color:var(--texto-suave);pointer-events:none;
 }
 .estado-voz-chat:empty{display:none}
+
+/* ===== MODO IA 3: enquadramento (Samuel, 2026-12-28) =====
+   Barra flutuante acima da margem inferior e alinhada ao conteúdo;
+   rodapé escondido neste modo; sem vazio enorme; sugestões simples. */
+body.modo-ia-ativo .rodape{display:none}
+body.modo-ia-ativo #form-chat{
+  bottom:calc(22px + env(safe-area-inset-bottom,0px));
+  width:min(688px,calc(100% - 32px));
+}
+body.modo-ia-ativo #form-chat::before{bottom:-24px}
+body.modo-ia-ativo .conteudo{padding-bottom:104px}
+body.modo-ia-ativo .assistente{padding:0;margin:0}
+body.modo-ia-ativo .msg,body.modo-ia-ativo .assistente{scroll-margin-bottom:104px}
+/* subtítulos discretos, alinhados ao texto da resposta */
+.modo-ia .modo-ia-sub{
+  font-size:13px;font-weight:700;letter-spacing:.04em;
+  color:var(--texto-suave);margin:20px 0 8px;
+}
+.modo-ia-fonte-nota{font-size:13px;color:var(--texto-suave);margin:8px 0 0}
+/* resposta formatada (markdown limitado e seguro) */
+.modo-ia-resposta p{margin:0 0 10px}
+.modo-ia-resposta p:last-child{margin-bottom:0}
+.resposta-lista{margin:0 0 10px;padding-left:20px;display:grid;gap:4px}
+.msg .resposta-lista{margin-bottom:6px}
+.msg p{margin:0 0 6px}
+.msg p:last-child{margin-bottom:0}
+/* continuar a conversa: chips simples enquadrados, sem divisórias largas */
+.seguimentos{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.seguimentos button{
+  min-height:44px;padding:10px 14px;border-radius:999px;
+  border:1px solid var(--vidro-borda);border-bottom:1px solid var(--vidro-borda);
+  background:var(--vidro-forte);
+  -webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);
+  box-shadow:var(--vidro-brilho);
+  color:var(--texto);font:inherit;font-size:15px;text-align:left;cursor:pointer;
+}
+.seguimentos button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  .seguimentos button{transition:none}
+  .seguimentos button:active{transform:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  .seguimentos button{background:var(--cartao);-webkit-backdrop-filter:none;backdrop-filter:none}
+}

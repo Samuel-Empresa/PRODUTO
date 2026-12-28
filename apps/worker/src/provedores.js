@@ -93,7 +93,9 @@ export async function chamarIA({ env, fetchImpl, mensagens, timeoutMs = TIMEOUT_
             model: provedor.modelo,
             messages: mensagens,
             temperature: 0.3,
-            max_tokens: 2000,
+            // Resumo curto estruturado: teto baixo = resposta mais rápida
+            // nos modelos gratuitos (2000 fazia a IA demorar ~1 min).
+            max_tokens: 700,
           }),
         },
         timeoutMs,
@@ -141,6 +143,33 @@ export function interpretarRespostaIA(texto) {
     // texto livre abaixo
   }
   return { resumo: limpo.slice(0, 1200), sugestoes: [] };
+}
+
+/** Preços (Kz) mencionados num texto: "750 KZ", "3.400 kz", "150 mil". */
+export function precosMencionados(texto) {
+  const precos = [];
+  const padrao = /(\d[\d.\s]*\d|\d)\s*(mil\s*)?(kz|kwanzas?)\b/gi;
+  for (const m of String(texto ?? "").matchAll(padrao)) {
+    const base = Number(m[1].replace(/[.\s]/g, ""));
+    if (Number.isFinite(base)) precos.push(m[2] ? base * 1000 : base);
+  }
+  return precos;
+}
+
+/**
+ * Validação anti-invenção do resumo da IA no servidor (o frontend repete
+ * a mesma verificação): preços têm de existir nos candidatos/pergunta e
+ * não pode haver links, e-mails nem telefones — contactos vêm dos
+ * cartões do catálogo, nunca do texto gerado.
+ */
+export function resumoIaValido(resumo, precosValidos) {
+  const texto = String(resumo ?? "");
+  if (!texto.trim()) return false;
+  if (/https?:\/\/|www\.|\[[^\]]*\]\([^)]*\)|[\w.+-]+@[\w-]+\.[\w.]+/i.test(texto)) return false;
+  const sequencias = texto.match(/\+?\d[\d\s.-]{7,}\d/g) ?? [];
+  if (sequencias.some((s) => s.replace(/\D/g, "").length >= 9)) return false;
+  const validos = new Set(precosValidos);
+  return precosMencionados(texto).every((p) => validos.has(p));
 }
 
 // ---------------------------------------------------------------------------

@@ -98,6 +98,73 @@ export function precosMencionados(texto: string): number[] {
   return precos;
 }
 
+/**
+ * Contactos/links num texto da IA: nunca são aceites. A IA só resume o
+ * catálogo; WhatsApp/localização vêm dos cartões locais, não do texto.
+ * Apanha URL, e-mail, link markdown e sequências tipo telefone
+ * (9+ dígitos com separadores, ex.: +244 923 456 789).
+ */
+export function contemContactoInventado(texto: string): boolean {
+  if (/https?:\/\/|www\.|\[[^\]]*\]\([^)]*\)|[\w.+-]+@[\w-]+\.[\w.]+/i.test(texto)) return true;
+  const sequencias = texto.match(/\+?\d[\d\s.-]{7,}\d/g) ?? [];
+  return sequencias.some((s) => s.replace(/\D/g, '').length >= 9);
+}
+
+function escaparHtml(texto: string): string {
+  return texto
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** Negrito **assim** sobre texto já escapado; o resto fica literal. */
+function negritoSeguro(linhaEscapada: string): string {
+  return linhaEscapada.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+
+/**
+ * Enquadramento da resposta (IA real ou resumo local, o mesmo):
+ * markdown LIMITADO e seguro — parágrafos, lista simples com "- " e
+ * **negrito**. Tudo é escapado antes: HTML cru da IA nunca entra na
+ * página; títulos/links/tabelas ficam como texto literal ou caem na
+ * validação. Contrato pedido ao Worker em apps/worker (mensagensResumo).
+ */
+export function renderizarRespostaSegura(texto: string): string {
+  const blocos = String(texto ?? '').trim().split(/\n{2,}/).filter(Boolean);
+  return blocos
+    .map((bloco) => {
+      const linhas = bloco.split('\n').map((l) => l.trim()).filter(Boolean);
+      const itens = linhas.filter((l) => /^[-•]\s+/.test(l));
+      if (itens.length && itens.length === linhas.length) {
+        const lis = itens
+          .map((l) => `<li>${negritoSeguro(escaparHtml(l.replace(/^[-•]\s+/, '')))}</li>`)
+          .join('');
+        return `<ul class="resposta-lista">${lis}</ul>`;
+      }
+      // Bloco misto: linhas de lista seguidas viram lista, resto parágrafo.
+      let html = '';
+      let lista: string[] = [];
+      const fecharLista = () => {
+        if (lista.length) {
+          html += `<ul class="resposta-lista">${lista.join('')}</ul>`;
+          lista = [];
+        }
+      };
+      for (const linha of linhas) {
+        if (/^[-•]\s+/.test(linha)) {
+          lista.push(`<li>${negritoSeguro(escaparHtml(linha.replace(/^[-•]\s+/, '')))}</li>`);
+        } else {
+          fecharLista();
+          html += `<p>${negritoSeguro(escaparHtml(linha))}</p>`;
+        }
+      }
+      fecharLista();
+      return html;
+    })
+    .join('');
+}
+
 export interface RespostaWorker {
   ok?: unknown;
   resultados?: unknown;
@@ -141,16 +208,19 @@ export function validarRespostaWorker(
     ...precosMencionados(pergunta),
   ]);
   if (precosMencionados(corpo.resumo).some((p) => !precosValidos.has(p))) return null;
+  // Links/telefones/e-mails no texto da IA: invenção ou injeção — rejeita.
+  if (contemContactoInventado(corpo.resumo)) return null;
 
   const sugestoes = Array.isArray(corpo.sugestoes)
     ? corpo.sugestoes
         .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
         .map((s) => s.trim().slice(0, 80))
+        .filter((s) => !contemContactoInventado(s))
         .slice(0, 3)
     : [];
   return {
     resultados: ordenados,
-    resumo: corpo.resumo.trim().slice(0, 600),
+    resumo: corpo.resumo.trim().slice(0, 900),
     sugestoes,
     fonte: typeof corpo.fonte === 'string' ? corpo.fonte : 'worker',
   };
@@ -199,7 +269,9 @@ export async function perguntarAssistente(
           ? { localizacao: { lat: opcoes.posicao.latitude, lng: opcoes.posicao.longitude } }
           : {}),
       }),
-      signal: AbortSignal.timeout(opcoes.timeoutMs ?? 8000),
+      // IA gratuita pode demorar (fallback entre provedores); 30s com
+      // estado de espera visível, senão cai sempre para o resumo local.
+      signal: AbortSignal.timeout(opcoes.timeoutMs ?? 30000),
     });
     if (!resposta.ok) return fallback;
     const validada = validarRespostaWorker(await resposta.json(), pergunta, resultados);

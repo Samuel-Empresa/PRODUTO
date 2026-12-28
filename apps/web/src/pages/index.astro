@@ -205,7 +205,7 @@ import { jsonLdPlataforma } from '../lib/seo';
       cartaoGrelha, cartaoImagem, cartaoNegocio, capaCartao, escapar,
       resultadoLista, videoNegocio,
     } from '../lib/render';
-    import { perguntarAssistente, urlWorker } from '../lib/assistente';
+    import { perguntarAssistente, renderizarRespostaSegura, urlWorker } from '../lib/assistente';
     import { registarBuscaAgregada } from '../lib/registo-busca';
     import { sugestoesDoCatalogo } from '../lib/sugestoes';
     import { negociosComVideo, negociosUnicos, ordenarProdutos, type OrdemProdutos } from '../lib/resultados';
@@ -307,10 +307,14 @@ import { jsonLdPlataforma } from '../lib/seo';
         `${ultimaConsulta} mais barato`,
         `${ultimaConsulta} perto de mim`,
       ])].slice(0, 4);
+      // Mesmo enquadramento para IA real e resumo local de reserva;
+      // reserva local leva rótulo discreto — nunca fingir que foi IA.
+      const ehIa = resposta.fonte === 'ia' || resposta.fonte === 'need_cache';
       modoIaCorpo.innerHTML = `
-        <p class="modo-ia-resposta">${escapar(resposta.resumo)}</p>
-        ${fontes ? `<h3>Fontes no catálogo</h3><ul class="modo-ia-fontes">${fontes}</ul>` : ''}
-        <h3>Continuar a conversa</h3>
+        <div class="modo-ia-resposta">${renderizarRespostaSegura(resposta.resumo)}</div>
+        ${ehIa ? '' : '<p class="modo-ia-fonte-nota">Resumo do catálogo — a IA não respondeu agora.</p>'}
+        ${fontes ? `<h3 class="modo-ia-sub">Fontes no catálogo</h3><ul class="modo-ia-fontes">${fontes}</ul>` : ''}
+        <h3 class="modo-ia-sub">Continuar a conversa</h3>
         <div class="seguimentos">${seguimentos.map((s) =>
           `<button type="button" data-rel="${escapar(s)}">${escapar(s)}</button>`).join('')}</div>`;
       ligarRelacionadas(modoIaCorpo);
@@ -589,7 +593,9 @@ import { jsonLdPlataforma } from '../lib/seo';
     function acrescentarMsg(classe: string, texto: string, sugestoes: string[] = []): HTMLElement {
       const div = document.createElement('div');
       div.className = `msg ${classe}`;
-      div.innerHTML = `<p>${escapar(texto)}</p>` +
+      div.innerHTML = (classe === 'msg-assistente'
+        ? renderizarRespostaSegura(texto)
+        : `<p>${escapar(texto)}</p>`) +
         (sugestoes.length
           ? `<div class="seguimentos">${sugestoes.map((s) =>
               `<button type="button" data-rel="${escapar(s)}">${escapar(s)}</button>`).join('')}</div>`

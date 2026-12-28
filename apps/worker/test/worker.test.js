@@ -315,3 +315,46 @@ test("interpretarRespostaVisao: JSON, bloco e lixo", () => {
   assert.equal(interpretarRespostaVisao('```json\n{"termo":"corte"}\n```').termo, "corte");
   assert.equal(interpretarRespostaVisao("Não consigo ver nada nesta imagem.").termo, "");
 });
+
+test("busca-ia: prompt pede formato estruturado e resumo inventado cai para local", async () => {
+  let corpoEnviado;
+  const fetchImpl = async (url, opcoes) => {
+    corpoEnviado = JSON.parse(opcoes.body);
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({
+        resumo: "Arroz por 100 Kz, liga +244 923 456 789 ou vê https://evil.example",
+        sugestoes: ["x"],
+      }) } }],
+    });
+  };
+  const handler = criarHandler({ fetchImpl, cache: null, log: () => {} });
+  const r = await handler(
+    pedido("/api/busca-ia", { corpo: { pergunta: "arroz mais barato", candidatos: CANDIDATOS } }),
+    { GROQ_API_KEY: "chave-teste" },
+  );
+  const corpo = await r.json();
+  // preço inventado + telefone + link: IA rejeitada no servidor
+  assert.equal(corpo.fonte, "local");
+  assert.doesNotMatch(corpo.resumo, /evil|923/);
+  // contrato de formato no prompt do sistema
+  const sistema = corpoEnviado.messages[0].content;
+  assert.match(sistema, /markdown limitado/);
+  assert.match(sistema, /nunca escrevas links, telefones ou e-mails/);
+});
+
+test("busca-ia: resumo estruturado válido da IA é aceite", async () => {
+  const fetchImpl = async () => Response.json({
+    choices: [{ message: { content: JSON.stringify({
+      resumo: "A mais barata é a **Loja Kikolo**.\n\n- **Arroz branco 5kg** — Loja Kikolo, 700 Kz",
+      sugestoes: ["arroz perto de mim"],
+    }) } }],
+  });
+  const handler = criarHandler({ fetchImpl, cache: null, log: () => {} });
+  const r = await handler(
+    pedido("/api/busca-ia", { corpo: { pergunta: "arroz mais barato", candidatos: CANDIDATOS } }),
+    { GROQ_API_KEY: "chave-teste" },
+  );
+  const corpo = await r.json();
+  assert.equal(corpo.fonte, "ia");
+  assert.match(corpo.resumo, /\*\*Loja Kikolo\*\*/);
+});
