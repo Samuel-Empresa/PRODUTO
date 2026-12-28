@@ -135,3 +135,36 @@ test("vidro 2 achatado: sem pílulas duplicadas, pesquisa é a única pílula-he
   assert.match(css, /\.linha-busca\{border-radius:999px\}/);
   assert.match(css, /\.menu-avatar\{/);
 });
+
+test("Modo IA: campo Perguntar fixo em baixo, sem duplicar formulário", () => {
+  const css = readFileSync(new URL("../src/styles/global.css", import.meta.url), "utf8");
+  const index = readFileSync(new URL("../src/pages/index.astro", import.meta.url), "utf8");
+  // um só formulário/campo no DOM — reutilizado, não duplicado
+  assert.equal(index.split('id="form-chat"').length - 1, 1);
+  assert.equal(index.split('id="campo-chat"').length - 1, 1);
+  // classe ligada só na aba IA com consulta, removida ao limpar
+  assert.match(index, /classList\.toggle\('modo-ia-ativo', sep === 'ia' && Boolean\(ultimaConsulta\)\)/);
+  assert.match(index, /classList\.remove\('modo-ia-ativo'\)/);
+  // barra fixa com safe-area e espaço no conteúdo para não tapar nada
+  const fixo = css.slice(css.indexOf("campo \"Perguntar\" fixo"));
+  assert.ok(fixo.length > 0, "secção do campo fixo existe");
+  assert.match(fixo, /body\.modo-ia-ativo #form-chat\{[^}]*position:fixed/);
+  assert.match(fixo, /env\(safe-area-inset-bottom/);
+  assert.match(fixo, /body\.modo-ia-ativo \.conteudo\{padding-bottom:/);
+  assert.match(fixo, /scroll-margin-bottom/);
+  // uma só pílula de vidro: campo sem borda + botão circular de enviar
+  assert.match(index, /placeholder="Pergunta ao assistente…"/);
+  assert.match(index, /id="btn-chat" aria-label="Perguntar"/);
+  assert.doesNotMatch(index, /id="btn-chat"[^>]*>Perguntar</);
+  const pilula = css.slice(css.indexOf("PERGUNTAR 2"));
+  assert.match(pilula, /\.linha-chat\{[^}]*border-radius:999px/);
+  assert.match(pilula, /\.linha-chat input\{[^}]*border:0/);
+  assert.match(pilula, /\.btn-enviar\{[^}]*width:44px;height:44px[^}]*border-radius:50%/);
+  // microfone funcional dentro da pílula + enviar circular separado
+  assert.match(index, /id="btn-voz-chat" aria-label="Ditar a pergunta por voz"/);
+  assert.match(index, /vozChat = criarBuscaVoz/);
+  assert.match(css, /#form-chat\{display:flex/);
+  assert.match(css, /\.btn-enviar\{width:52px;height:52px/);
+  // sem título/nota duplicados atrás da barra fixa no Modo IA
+  assert.match(pilula, /body\.modo-ia-ativo \.assistente h2,\s*body\.modo-ia-ativo \.assistente \.nota\{display:none\}/);
+});

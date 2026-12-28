@@ -872,3 +872,105 @@ body.pesquisando .acao-partilhar{color:var(--link-azul)}
   background:none;border:0;box-shadow:none;border-radius:0;
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
+
+/* ===== MODO IA: campo "Perguntar" fixo em baixo (Samuel, 2026-12-28) =====
+   O mesmo formulário do assistente, sem duplicar no DOM: no Modo IA sai
+   do fim da página e fica fixo em baixo, tipo conversa, sempre visível.
+   Sem cartão contentor novo — o campo de vidro e o botão são a barra. */
+body.modo-ia-ativo #form-chat{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  width:min(688px,calc(100% - 24px));z-index:30;
+}
+body.modo-ia-ativo #form-chat::before{
+  content:"";position:absolute;left:-12px;right:-12px;top:-22px;bottom:-12px;
+  z-index:-1;pointer-events:none;
+  background:linear-gradient(to top,rgba(32,33,36,.92) 55%,transparent);
+}
+body.modo-ia-ativo .linha-chat input{
+  background:var(--vidro-forte);
+  -webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);
+  border:1px solid var(--vidro-borda);
+  box-shadow:var(--vidro-brilho),var(--vidro-sombra);
+}
+body.modo-ia-ativo .btn-enviar{box-shadow:var(--vidro-sombra)}
+/* espaço para a barra fixa nunca tapar o fim do conteúdo nem o rodapé */
+body.modo-ia-ativo .conteudo{padding-bottom:96px}
+body.modo-ia-ativo .rodape{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+/* mensagens novas param acima da barra fixa ao fazer scroll */
+body.modo-ia-ativo .msg,body.modo-ia-ativo .assistente{scroll-margin-bottom:96px}
+@media (prefers-reduced-transparency:reduce){
+  body.modo-ia-ativo #form-chat::before{background:#202124}
+}
+
+/* ===== PERGUNTAR 2: uma só pílula de vidro (Samuel, 2026-12-28) =====
+   Referência: barra de conversa — campo sem borda dentro da pílula e
+   botão circular de enviar à direita. Sem duas pílulas separadas. */
+.linha-chat{
+  display:flex;align-items:center;gap:4px;
+  padding:4px 4px 4px 18px;border-radius:999px;
+  background:var(--vidro-forte);
+  -webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque);
+  border:1px solid var(--vidro-borda);
+  box-shadow:var(--vidro-brilho),var(--vidro-sombra);
+}
+.linha-chat:focus-within{outline:2px solid var(--link-azul);outline-offset:2px}
+.linha-chat input{
+  flex:1;min-width:0;min-height:44px;border:0;border-radius:0;padding:0;
+  background:none;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  font-size:16px;color:var(--texto);outline:none;
+}
+.linha-chat input::placeholder{color:var(--texto-suave);opacity:1}
+.btn-enviar{
+  flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;
+  border:0;border-radius:50%;display:grid;place-items:center;
+  background:var(--verde);color:#fff;cursor:pointer;
+  box-shadow:none;transition:opacity .18s ease,transform .18s ease;
+}
+.btn-enviar:active{transform:scale(.94)}
+.btn-enviar:disabled{opacity:.38;cursor:default;transform:none}
+.btn-enviar[aria-busy='true']{opacity:.55;cursor:wait}
+/* Modo IA: barra fixa sem nada a espreitar por trás */
+body.modo-ia-ativo .assistente{border-top:0;margin-top:0;padding-top:6px}
+body.modo-ia-ativo .assistente h2,
+body.modo-ia-ativo .assistente .nota{display:none}
+body.modo-ia-ativo #form-chat::before{
+  top:-28px;bottom:-12px;
+  background:linear-gradient(to top,rgba(32,33,36,.97) 62%,rgba(32,33,36,.82) 82%,transparent);
+}
+body.modo-ia-ativo .conteudo{padding-bottom:112px}
+body.modo-ia-ativo .rodape{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+body.modo-ia-ativo .msg,body.modo-ia-ativo .assistente{scroll-margin-bottom:112px}
+@media (prefers-reduced-transparency:reduce){
+  .linha-chat{background:var(--cartao);-webkit-backdrop-filter:none;backdrop-filter:none}
+  body.modo-ia-ativo #form-chat::before{background:#202124}
+}
+@media (prefers-reduced-motion:reduce){
+  .btn-enviar{transition:none}
+  .btn-enviar:active{transform:none}
+}
+body.modo-ia-ativo .linha-chat input{
+  background:none;border:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+
+/* ===== PERGUNTAR 3: pílula + microfone dentro + enviar separado =====
+   Padrão de conversa da referência de Samuel, no nosso vidro:
+   pílula com campo e microfone funcional; botão circular de enviar
+   separado à direita, que ativa ao escrever. */
+#form-chat{display:flex;align-items:center;gap:8px;position:relative}
+.linha-chat{flex:1;min-width:0;padding:4px 6px 4px 18px}
+.btn-voz-chat{
+  flex:0 0 auto;width:44px;height:44px;border:0;border-radius:50%;
+  display:grid;place-items:center;background:none;color:var(--texto-suave);
+  cursor:pointer;
+}
+.btn-voz-chat[aria-pressed='true']{color:var(--verde)}
+.btn-voz-chat:disabled{opacity:.35;cursor:default}
+.btn-enviar{width:52px;height:52px;min-height:52px;box-shadow:var(--vidro-sombra)}
+.estado-voz-chat{
+  position:absolute;left:18px;bottom:calc(100% + 6px);margin:0;
+  font-size:13px;color:var(--texto-suave);pointer-events:none;
+}
+.estado-voz-chat:empty{display:none}

@@ -144,12 +144,12 @@ import { jsonLdPlataforma } from '../lib/seo';
       <div id="relacionadas-lista"></div>
     </section>
 
-    <section class="assistente" aria-labelledby="assistente-titulo">
+    <section class="assistente" aria-label="Pergunta ao assistente">
       <h2 id="assistente-titulo">Pergunta ao assistente</h2>
       <p class="nota">
         Escreve como falas com uma pessoa. O assistente responde só com
         negócios e preços que estão no catálogo — se não houver, diz que
-        não encontrou, nunca inventa.
+        não encontrou, nunca inventa. Ex.: onde compro arroz barato no Sapú?
       </p>
       <div class="chat-registo" id="chat-registo" role="log" aria-live="polite"
            aria-label="Conversa com o assistente"></div>
@@ -160,13 +160,15 @@ import { jsonLdPlataforma } from '../lib/seo';
             id="campo-chat"
             type="text"
             name="pergunta"
-            placeholder="Ex.: onde compro arroz barato no Sapú?"
+            placeholder="Pergunta ao assistente…"
             autocomplete="off"
             enterkeyhint="send"
             maxlength="300"
           />
-          <button type="submit" class="btn-enviar" id="btn-chat">Perguntar</button>
+          <button type="button" class="btn-voz-chat" id="btn-voz-chat" aria-label="Ditar a pergunta por voz" aria-pressed="false" title="Falar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"></rect><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>
         </div>
+        <button type="submit" class="btn-enviar" id="btn-chat" aria-label="Perguntar" title="Perguntar" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+        <p class="estado-voz-chat" id="estado-voz-chat" aria-live="polite"></p>
       </form>
     </section>
   </main>
@@ -317,6 +319,9 @@ import { jsonLdPlataforma } from '../lib/seo';
     // ---- Abas: cada uma com a sua vista ----
     function mostrarAba(sep: string) {
       abaAtual = sep;
+      // Modo IA: o campo "Perguntar" (o mesmo formulário, sem duplicar)
+      // fica fixo em baixo, tipo conversa — Samuel não o via abaixo do ecrã.
+      document.body.classList.toggle('modo-ia-ativo', sep === 'ia' && Boolean(ultimaConsulta));
       separadores.querySelectorAll<HTMLButtonElement>('button').forEach((x) => {
         const ativo = x.dataset.sep === sep;
         x.classList.toggle('ativo', ativo);
@@ -399,6 +404,7 @@ import { jsonLdPlataforma } from '../lib/seo';
       document.body.classList.toggle('pesquisando', Boolean(consulta));
       esconderSugestoes();
       if (!consulta) {
+        document.body.classList.remove('modo-ia-ativo');
         separadores.hidden = true;
         modoIa.hidden = visaoIa.hidden = listaRes.hidden = true;
         perguntasSec.hidden = grelhaSec.hidden = imagensSec.hidden = true;
@@ -549,6 +555,37 @@ import { jsonLdPlataforma } from '../lib/seo';
     const chatRegisto = document.getElementById('chat-registo')!;
     const campoChat = document.getElementById('campo-chat') as HTMLInputElement;
     const btnChat = document.getElementById('btn-chat') as HTMLButtonElement;
+    // Botão circular de enviar: ativo só com texto e sem resposta a decorrer.
+    function sincronizarBtnChat() {
+      btnChat.disabled = btnChat.dataset.ocupado === '1' || !campoChat.value.trim();
+    }
+    campoChat.addEventListener('input', sincronizarBtnChat);
+    sincronizarBtnChat();
+    // Microfone dentro da pílula: dita a pergunta (reutiliza a voz da
+    // pesquisa); preenche o campo e a pessoa confirma no botão enviar.
+    const btnVozChat = document.getElementById('btn-voz-chat') as HTMLButtonElement;
+    const estadoVozChat = document.getElementById('estado-voz-chat')!;
+    const vozChat = criarBuscaVoz({
+      aoOuvir: (texto) => { campoChat.value = texto; sincronizarBtnChat(); },
+      aoTerminar: (texto) => {
+        if (texto) campoChat.value = texto;
+        sincronizarBtnChat();
+        estadoVozChat.textContent = '';
+        campoChat.focus();
+      },
+      aoEstado: (mensagem) => { estadoVozChat.textContent = mensagem; },
+      aoMudarEscuta: (aOuvir) => btnVozChat.setAttribute('aria-pressed', String(aOuvir)),
+    });
+    if (!vozChat.disponivel) {
+      btnVozChat.disabled = true;
+      btnVozChat.title = 'Ditado por voz não suportado neste browser';
+      btnVozChat.setAttribute('aria-label', 'Ditar a pergunta por voz (não suportado neste browser)');
+    } else {
+      btnVozChat.addEventListener('click', () => {
+        if (vozChat.aOuvir) vozChat.parar();
+        else vozChat.iniciar();
+      });
+    }
     function acrescentarMsg(classe: string, texto: string, sugestoes: string[] = []): HTMLElement {
       const div = document.createElement('div');
       div.className = `msg ${classe}`;
@@ -570,9 +607,9 @@ import { jsonLdPlataforma } from '../lib/seo';
       campo.value = pergunta;
       acrescentarMsg('msg-utilizador', pergunta);
       const espera = acrescentarMsg('msg-assistente', 'A procurar no catálogo…');
-      btnChat.disabled = true;
+      btnChat.dataset.ocupado = '1';
       btnChat.setAttribute('aria-busy', 'true');
-      btnChat.textContent = 'A pensar…';
+      sincronizarBtnChat();
       void (async () => {
         try {
           const { resultados } = await pesquisar(pergunta);
@@ -590,9 +627,9 @@ import { jsonLdPlataforma } from '../lib/seo';
           acrescentarMsg('msg-assistente',
             'Algo correu mal ao responder. Tenta outra vez, ou usa a barra de pesquisa acima.');
         } finally {
-          btnChat.disabled = false;
+          delete btnChat.dataset.ocupado;
           btnChat.removeAttribute('aria-busy');
-          btnChat.textContent = 'Perguntar';
+          sincronizarBtnChat();
           campoChat.focus();
         }
       })();
