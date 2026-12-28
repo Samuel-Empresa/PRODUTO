@@ -7,6 +7,8 @@ export function produtoDoDono(produtos: any[], negocios: any[], ownerId: string,
 export function estadoParaDono(status: string): { rotulo: string; explicacao: string };
 export function disponibilidadeProduto(produto: any): { chave: string; rotulo: string };
 export function horarioParaTexto(horario: any): string;
+export function coordenadasDeTexto(texto?: unknown): { ok: boolean; latitude?: number | null; longitude?: number | null; erro?: string };
+export function coordenadasParaTexto(negocio: any): string;
 export function validarEdicaoNegocio(entrada?: Record<string, unknown>): { ok: boolean; erros: Record<string, string>; dados: Record<string, any> };
 export function payloadEdicaoNegocio(dados?: Record<string, any>): Record<string, any>;
 export function validarNovoNegocio(entrada?: Record<string, unknown>, categorias?: any[]): { ok: boolean; erros: Record<string, string>; dados: Record<string, any>; categoriaId: string | null };

@@ -1,7 +1,10 @@
 # PRODUTO — Dashboard Admin (Next.js)
 
 Painel de administração conforme a documentação (`tech_stack_definicao.md`:
-dashboard/admin em Next.js). Sem deploy nesta fase.
+dashboard/admin em Next.js). Export estático (`output: 'export'`,
+pasta `out/`) alojado no Cloudflare Pages (plano gratuito, noindex):
+pré-visualização em https://produto-admin-preview.pages.dev/
+(modo real com a publishable key; login de admin necessário).
 
 ## Correr localmente
 
@@ -9,7 +12,8 @@ dashboard/admin em Next.js). Sem deploy nesta fase.
 cd apps/admin
 npm install
 npm run dev        # http://localhost:3100
-npm run build      # build de produção (verificação)
+npm run build      # export estático para out/
+npm start          # serve o out/ em http://localhost:3100
 ```
 
 ## Modo demo (sem variáveis)

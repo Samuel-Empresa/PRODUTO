@@ -4,6 +4,7 @@
 // anon key. A interface é a mesma nos dois modos; a lógica de
 // isolamento/payloads vive em @produto/dono (testada).
 import { MODO_DEMO, rest, meuId } from './supabase.js';
+import { metricasDoNegocio, eventosDemoMetricas } from '@produto/metricas';
 import {
   DONO_DEMO_ID, estadoDemoInicial, negociosDoDono, negocioDoDono,
   produtosDoNegocio, payloadEdicaoNegocio, payloadNovoNegocio,
@@ -127,4 +128,24 @@ export async function apagarProduto(produtoId, negocioId) {
 export async function listarCategorias() {
   if (MODO_DEMO) return lerDemo().categorias;
   return rest('categories?select=*&order=name');
+}
+
+// ---------- Métricas do negócio (US-012/US-013) ----------
+// Contactos WhatsApp + visualizações dos últimos 7/30 dias, agregados
+// por @produto/metricas. Sem dados pessoais: os eventos são só
+// {business_id, tipo, created_at} (migração 0005). Em modo real lê com
+// a sessão do dono — a RLS só deixa ver eventos dos negócios dele.
+export async function listarMetricasDoNegocio(negocioId) {
+  if (MODO_DEMO) {
+    // Isolamento como o resto: negócio de outro dono não tem métricas aqui.
+    if (!negocioDoDono(lerDemo().negocios, DONO_DEMO_ID, negocioId)) return null;
+    return metricasDoNegocio(eventosDemoMetricas([negocioId]), negocioId);
+  }
+  const desde = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const eventos = await rest(
+    `business_events?select=business_id,tipo,created_at`
+    + `&business_id=eq.${encodeURIComponent(negocioId)}`
+    + `&created_at=gte.${encodeURIComponent(desde)}`
+    + `&order=created_at.desc&limit=10000`);
+  return metricasDoNegocio(eventos ?? [], negocioId);
 }

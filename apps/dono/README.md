@@ -5,7 +5,13 @@ Onde o dono gere o seu catálogo: os seus negócios, dados básicos
 garantia/promoção) e CRUD de produtos/serviços (nome, preço KZ,
 stock, disponibilidade, categoria, descrição). App separada do
 `apps/admin` de propósito: o dono nunca vê moderação nem dados de
-outros; o admin é interno. Sem deploy nesta fase.
+outros; o admin é interno. Export estático (`output: 'export'`,
+pasta `out/`) alojado no Cloudflare Pages (plano gratuito, noindex):
+pré-visualização em https://produto-dono-preview.pages.dev/
+(modo real com a publishable key; login do dono necessário).
+A rota `/negocios/[id]` gera um HTML placeholder
+(`generateStaticParams`) e o `public/_redirects` serve-o para
+qualquer id; o componente lê o id real do URL no browser.
 
 ## Correr localmente
 
@@ -13,7 +19,8 @@ outros; o admin é interno. Sem deploy nesta fase.
 cd apps/dono
 npm install
 npm run dev        # http://localhost:3200
-npm run build      # build de produção (verificação)
+npm run build      # export estático para out/
+npm start          # serve o out/ em http://localhost:3200
 ```
 
 ## Modo demo (sem variáveis)

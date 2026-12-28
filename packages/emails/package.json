@@ -1,0 +1,10 @@
+{
+  "description": "E-mails transacionais em português (templates) + fila outbox com retry/backoff e provedor injetável (log local agora; Resend/SMTP depois, sem provedor pago). JS puro, sem dependências.",
+  "exports": { ".": { "default": "./src/index.js", "types": "./src/index.d.ts" } },
+  "name": "@produto/emails",
+  "private": true,
+  "scripts": { "test": "node --test test/*.test.js" },
+  "type": "module",
+  "types": "./src/index.d.ts",
+  "version": "0.1.0"
+}

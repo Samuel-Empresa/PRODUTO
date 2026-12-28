@@ -1,5 +1,7 @@
 import exemploJson from '../data/catalogo-exemplo.json';
-import type { Catalogo, Negocio, Produto } from './tipos';
+import { analisarHorario, horarioParaTexto } from './horario.ts';
+import type { Catalogo, HorarioEstruturado, Negocio, Produto } from './tipos';
+import { estaEsgotado } from './disponibilidade.ts';
 
 /**
  * Fonte de dados do MVP.
@@ -12,10 +14,12 @@ import type { Catalogo, Negocio, Produto } from './tipos';
  */
 
 export function catalogoExemplo(): Catalogo {
-  const negocios = (exemploJson.negocios as Negocio[]).map((n) => ({
-    ...n,
-    exemplo: true,
-  }));
+  // O JSON de exemplo guarda o horário no mesmo formato estruturado
+  // da base real; texto legível e selo derivam dele como nos reais.
+  const negocios = (exemploJson.negocios as unknown as Negocio[]).map((n) => {
+    const h = horarioDoRegisto((n as { horario?: unknown }).horario);
+    return { ...n, horario: h.horario, horarioEstruturado: h.horarioEstruturado, exemplo: true };
+  });
   return { negocios, fonte: 'exemplo' };
 }
 
@@ -23,17 +27,36 @@ function texto(v: unknown): string | undefined {
   return typeof v === 'string' && v.trim() ? v : undefined;
 }
 
-function horarioTexto(h: unknown): string | undefined {
-  if (typeof h === 'string') return texto(h);
+/**
+ * Horário vindo da base/exemplo → texto legível + estruturado validado.
+ * - Estruturado {seg:{abre,fecha},...} (o que registo/dono gravam):
+ *   texto derivado ("Seg–Sáb 08h–20h") e estruturado para o selo
+ *   aberto/fechado. Antes isto caía fora: os valores não são strings,
+ *   por isso negócios reais não mostravam horário nenhum.
+ * - Formato antigo da seed {seg_sab: '07:00-20:00'}: analisarHorario
+ *   também o aceita (é o que os negócios de exemplo na base têm).
+ * - Texto livre ou {texto: '...'} (dados antigos/manuais): mostra-se
+ *   tal como está, sem selo — não se inventa estado a partir de texto.
+ * - Outro objeto com valores texto: junta-se como antes, sem selo.
+ */
+function horarioDoRegisto(h: unknown): {
+  horario?: string;
+  horarioEstruturado?: HorarioEstruturado;
+} {
+  const estruturado = analisarHorario(h);
+  if (estruturado) {
+    return { horario: horarioParaTexto(estruturado), horarioEstruturado: estruturado };
+  }
+  if (typeof h === 'string') return { horario: texto(h) };
   if (h && typeof h === 'object') {
     const o = h as Record<string, unknown>;
-    if (typeof o.texto === 'string') return o.texto;
+    if (typeof o.texto === 'string') return { horario: texto(o.texto) };
     const partes = Object.entries(o)
       .filter(([, v]) => typeof v === 'string')
       .map(([k, v]) => `${k}: ${v as string}`);
-    return partes.length ? partes.join(' · ') : undefined;
+    return { horario: partes.length ? partes.join(' · ') : undefined };
   }
-  return undefined;
+  return {};
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,22 +74,46 @@ function mapearNegocio(row: any): Negocio {
               ? null
               : Number(p.price_kz),
           unidade: texto(p.unidade),
-          descricao: texto(p.description) ?? texto(p.condicoes),
+          // Stock do dono: antes caía fora e o esgotado aparecia
+          // como disponível (lib/disponibilidade.ts).
+          stock:
+            typeof p.stock === 'number' && Number.isFinite(p.stock) && p.stock >= 0
+              ? p.stock
+              : null,
+          descricao: texto(p.description),
+          // Foto real quando o Payload/CMS a entregar (lib/capa.ts
+          // valida); sem coluna/foto, o cartão usa a capa CSS.
+          fotoUrl: texto(p.foto_url) ?? texto(p.fotoUrl),
+          condicoes: texto(p.condicoes),
           tags: [],
         }))
     : [];
+  const horario = horarioDoRegisto(row.horario);
   return {
     id: String(row.id),
     slug: String(row.slug ?? row.id),
     nome: String(row.name ?? 'Negócio'),
     categoria: texto(row.categories?.name) ?? 'Negócio local',
     descricao: texto(row.description),
+    fotoUrl: texto(row.foto_url) ?? texto(row.fotoUrl),
     bairro: texto(row.bairro),
     municipio: texto(row.municipio),
     cidade: texto(row.cidade) ?? 'Luanda',
     endereco: texto(row.endereco),
-    horario: horarioTexto(row.horario),
+    horario: horario.horario,
+    horarioEstruturado: horario.horarioEstruturado,
     whatsapp: texto(row.whatsapp),
+    // Telefone alternativo do dono: antes caía fora e quem não usa
+    // WhatsApp não tinha como ligar (lib/contato.ts valida).
+    telefone: texto(row.telefone),
+    // Condições que o dono preenche na área do dono: antes caíam fora
+    // do mapeamento e nunca apareciam na página pública.
+    condicoesEntrega: texto(row.condicoes_entrega),
+    condicoesGarantia: texto(row.condicoes_garantia),
+    promocao: texto(row.promocao),
+    promocaoAte: texto(row.promocao_ate),
+    termosUrl: texto(row.termos_url),
+    livroReclamacoesUrl: texto(row.livro_reclamacoes_url),
     latitude: typeof row.latitude === 'number' ? row.latitude : null,
     longitude: typeof row.longitude === 'number' ? row.longitude : null,
     tags: [],
@@ -108,7 +155,9 @@ export function linkWhatsApp(negocio: Negocio, produto?: Produto): string | null
   const numero = (negocio.whatsapp ?? '').replace(/\D/g, '');
   if (!numero) return null;
   const textoMsg = produto
-    ? `Olá, vi "${produto.nome}" (${formatarKz(produto.precoKz)}) no catálogo e gostaria de saber mais. Ainda está disponível?`
+    ? estaEsgotado(produto)
+      ? `Olá, vi "${produto.nome}" (${formatarKz(produto.precoKz)}) no catálogo, mas aparece esgotado. Quando volta a estar disponível?`
+      : `Olá, vi "${produto.nome}" (${formatarKz(produto.precoKz)}) no catálogo e gostaria de saber mais. Ainda está disponível?`
     : `Olá, vi o vosso negócio "${negocio.nome}" no catálogo e gostaria de saber mais.`;
   return `https://wa.me/${numero}?text=${encodeURIComponent(textoMsg)}`;
 }
@@ -117,7 +166,9 @@ export function linkLocalizacao(negocio: Negocio): string {
   if (negocio.latitude != null && negocio.longitude != null) {
     return `https://www.google.com/maps/search/?api=1&query=${negocio.latitude},${negocio.longitude}`;
   }
-  const q = [negocio.nome, negocio.bairro, negocio.cidade]
+  // Com endereço indicado pelo dono, a pesquisa no mapa usa a rua —
+  // antes só nome+bairro, mesmo quando o endereço já vinha da base.
+  const q = [negocio.nome, negocio.endereco, negocio.bairro, negocio.cidade]
     .filter(Boolean)
     .join(', ');
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;

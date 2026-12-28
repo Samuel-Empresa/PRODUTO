@@ -5,6 +5,7 @@ import {
   expandirTermos,
   extrairIntencaoPacote,
 } from './pacote-busca.ts';
+import { estaEsgotado, esgotadosParaOFim } from './disponibilidade.ts';
 
 /**
  * Busca local do MVP: MiniSearch (texto) + intenção do pacote partilhado
@@ -176,6 +177,13 @@ export class Buscador {
       }
     }
 
+    // "com stock"/"disponível agora": fora os esgotados conhecidos.
+    // Sem stock registado fica — não se exclui por falta de dado.
+    if (intencao.comStock) {
+      const comStock = candidatos.filter((d) => !estaEsgotado(d.produto));
+      if (comStock.length) candidatos = comStock;
+    }
+
     let relaxouPreco = false;
     if (intencao.precoMinKz !== null) {
       const acima = candidatos.filter(
@@ -220,7 +228,7 @@ export class Buscador {
       );
     }
 
-    return { resultados: resultados.slice(0, 24), relaxouPreco };
+    return { resultados: esgotadosParaOFim(resultados).slice(0, 24), relaxouPreco };
   }
 }
 

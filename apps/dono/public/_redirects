@@ -1,0 +1,4 @@
+# Export estático: só existe o HTML placeholder /negocios/demo/.
+# Qualquer id real serve esse HTML (200, sem mudar o URL) e o
+# componente lê o id do URL no browser.
+/negocios/*  /negocios/demo/  200

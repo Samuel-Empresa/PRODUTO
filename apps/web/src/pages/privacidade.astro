@@ -1,0 +1,128 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+  titulo="Privacidade — PRODUTO (rascunho, pré-lançamento)"
+  descricao="Como a plataforma PRODUTO (nome temporário, pré-lançamento) trata os dados de quem procura e dos negócios locais de Luanda. Rascunho em português simples."
+  caminho="privacidade/"
+>
+  <main class="conteudo texto-legal" id="conteudo" tabindex="-1">
+    <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
+    <h1>Privacidade</h1>
+    <p class="aviso-exemplo">
+      <strong>Rascunho de pré-lançamento.</strong> O PRODUTO é um nome
+      temporário e a plataforma ainda não foi lançada ao público. Este texto
+      explica, em português simples, como pretendemos tratar os dados. A
+      versão final será revista antes do lançamento.
+    </p>
+
+    <h2>Quem procura (clientes)</h2>
+    <ul>
+      <li>Não precisas de conta para procurar negócios.</li>
+      <li>
+        <strong>Buscas:</strong> registamos apenas a frase de procura
+        normalizada (sem maiúsculas nem acentos, e sem emails, links ou
+        números de telefone que tenhas escrito) e quantos resultados
+        apareceram. Não guardamos o teu nome, número, IP nem qualquer
+        identificador. Serve só para perceber o que as pessoas procuram e
+        não encontram, e assim convidar os negócios certos para a plataforma.
+      </li>
+      <li>
+        <strong>Localização:</strong> só pedimos a tua localização se
+        escreveres ou disseres “perto de mim”. É usada no teu telemóvel
+        para ordenar os resultados por distância e não é guardada nos
+        nossos servidores. Se recusares, a procura funciona na mesma para
+        toda Luanda.
+      </li>
+      <li>
+        <strong>Voz:</strong> a procura por voz usa o reconhecimento de voz
+        do teu browser. Não guardamos gravações.
+      </li>
+      <li>
+        <strong>Assistente:</strong> a tua pergunta e os resultados do
+        catálogo podem ser enviados ao nosso serviço de respostas para
+        ordenar e resumir o que foi encontrado. Não enviamos o teu nome,
+        contacto nem localização exacta nesse pedido.
+      </li>
+      <li>
+        <strong>WhatsApp:</strong> quando tocas em “Conversar WhatsApp”, a
+        conversa é entre ti e o negócio, no WhatsApp de cada um. Nós não
+        lemos nem guardamos essas conversas.
+      </li>
+      <li>
+        <strong>Contagem para o dono:</strong> contamos apenas quantas
+        pessoas viram a página de cada negócio e quantas tocaram em
+        “Conversar WhatsApp”, para o dono saber se a montra está a
+        resultar. É uma contagem de números, sem identificar pessoas:
+        não guardamos quem clicou, nem IP, nem qualquer identificador.
+      </li>
+      <li>
+        <strong>Sem ligação (offline):</strong> a app pode guardar no teu
+        telemóvel a página e o último catálogo que viste, para continuar a
+        funcionar sem dados. Isso fica só no teu aparelho.
+      </li>
+    </ul>
+
+    <h2>Negócios registados</h2>
+    <ul>
+      <li>
+        Só publicamos nome do negócio, bairro, horário, produtos, preços e
+        número de WhatsApp comercial <strong>com autorização do dono</strong>.
+      </li>
+      <li>
+        <strong>NIF e alvará nunca são públicos.</strong> Se o dono os
+        fornecer (são opcionais no arranque), ficam guardados em privado,
+        numa tabela sem leitura pública — nem mascarados aparecem na página.
+      </li>
+      <li>
+        Os dados servem apenas para a montra do negócio e para os clientes
+        contactarem directamente. Não vendemos dados, não os usamos para
+        publicidade de terceiros e não enviamos mensagens comerciais sem
+        autorização.
+      </li>
+      <li>
+        O dono pode pedir a <strong>correcção ou a remoção</strong> dos seus
+        dados a qualquer momento: a correcção é feita no mesmo dia útil e a
+        remoção retira a página das procuras e apaga os dados de registo.
+      </li>
+      <li>
+        Nunca pedimos fotografias de documentos de identidade nem cópias de
+        alvará/BI nesta fase.
+      </li>
+    </ul>
+
+    <h2>Segurança e retenção</h2>
+    <ul>
+      <li>
+        As chaves privadas dos serviços ficam no servidor e nunca chegam ao
+        browser; a base de dados usa regras de acesso (RLS) para que dados
+        privados e registos pendentes não sejam legíveis publicamente.
+      </li>
+      <li>
+        Pretendemos guardar as buscas agregadas por tempo limitado (a
+        definir na versão final, com referência de 30 dias) e os dados de
+        negócios enquanto o registo estiver activo.
+      </li>
+      <li>
+        Este rascunho segue o enquadramento geral da Lei de Protecção de
+        Dados Pessoais de Angola (Lei n.º 22/11). Não é aconselhamento
+        jurídico; as obrigações concretas serão confirmadas antes do
+        lançamento público.
+      </li>
+    </ul>
+
+    <h2>Os teus direitos</h2>
+    <p>
+      Podes pedir acesso, correcção ou apagamento dos teus dados. Como ainda
+      estamos em pré-lançamento, o canal de contacto final ainda será
+      publicado nesta página antes do lançamento. Entretanto, os negócios
+      podem pedir correcção ou remoção pelo mesmo contacto usado no registo.
+    </p>
+    <p><a href={`${import.meta.env.BASE_URL}termos/`}>Ver também os Termos (rascunho) →</a></p>
+  </main>
+  <footer class="rodape">
+    PRODUTO (nome temporário) · Negócios locais de Luanda ·
+    <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a> ·
+    <a href={`${import.meta.env.BASE_URL}termos/`}>Termos</a>
+  </footer>
+</Base>

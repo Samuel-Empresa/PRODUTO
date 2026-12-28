@@ -1,0 +1,10 @@
+{
+  "description": "Planos, subscrições, pagamentos agnósticos (manual Multicaixa/transferência primeiro, GPO/referência/Stripe/Polar depois), entitlements e papéis (admin/moderador/dono) — bases Open SaaS adaptadas a Angola. JS puro, sem dependências.",
+  "exports": { ".": { "default": "./src/index.js", "types": "./src/index.d.ts" } },
+  "name": "@produto/planos",
+  "private": true,
+  "scripts": { "test": "node --test test/*.test.js" },
+  "type": "module",
+  "types": "./src/index.d.ts",
+  "version": "0.1.0"
+}

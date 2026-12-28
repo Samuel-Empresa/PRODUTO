@@ -6,20 +6,49 @@
       "bairro": "Sapú 2",
       "categoria": "Alimentar",
       "cidade": "Luanda",
+      "condicoesEntrega": "Entrega no Sapú 2 e arredores, a combinar no WhatsApp (exemplo).",
       "descricao": "Produtos alimentares do dia a dia para a família. Exemplo fictício.",
+      "promocao": "Arroz de 5 kg com desconto esta semana (exemplo).",
       "endereco": "Rua de Exemplo, Sapú 2 (fictício)",
-      "horario": "Seg a Sáb, 07h–20h",
+      "horario": {
+        "qua": {
+          "abre": "07:00",
+          "fecha": "20:00"
+        },
+        "qui": {
+          "abre": "07:00",
+          "fecha": "20:00"
+        },
+        "sab": {
+          "abre": "07:00",
+          "fecha": "20:00"
+        },
+        "seg": {
+          "abre": "07:00",
+          "fecha": "20:00"
+        },
+        "sex": {
+          "abre": "07:00",
+          "fecha": "20:00"
+        },
+        "ter": {
+          "abre": "07:00",
+          "fecha": "20:00"
+        }
+      },
       "id": "ex-mercearia-sapu",
       "latitude": -8.914,
       "longitude": 13.312,
       "municipio": "Kilamba Kiaxi",
       "nome": "Mercearia Exemplo do Sapú",
+      "telefone": "+244222000001",
       "produtos": [
         {
           "descricao": "Arroz branco solto em pacote de 1 kg.",
           "id": "ex-arroz-1kg",
           "nome": "Arroz branco 1 kg",
           "precoKz": 750,
+          "stock": 40,
           "tags": [
             "arroz",
             "alimentar"
@@ -44,6 +73,7 @@
           "id": "ex-oleo-1l",
           "nome": "Óleo alimentar 1 L",
           "precoKz": 1250,
+          "stock": 0,
           "tags": [
             "oleo",
             "alimentar"
@@ -93,7 +123,36 @@
       "cidade": "Luanda",
       "descricao": "Cantina de bairro com produtos básicos. Exemplo fictício.",
       "endereco": "Rua de Exemplo, Cazenga (fictício)",
-      "horario": "Todos os dias, 06h–21h",
+      "horario": {
+        "dom": {
+          "abre": "06:00",
+          "fecha": "21:00"
+        },
+        "qua": {
+          "abre": "06:00",
+          "fecha": "21:00"
+        },
+        "qui": {
+          "abre": "06:00",
+          "fecha": "21:00"
+        },
+        "sab": {
+          "abre": "06:00",
+          "fecha": "21:00"
+        },
+        "seg": {
+          "abre": "06:00",
+          "fecha": "21:00"
+        },
+        "sex": {
+          "abre": "06:00",
+          "fecha": "21:00"
+        },
+        "ter": {
+          "abre": "06:00",
+          "fecha": "21:00"
+        }
+      },
       "id": "ex-cantina-cazenga",
       "latitude": -8.831,
       "longitude": 13.278,
@@ -154,7 +213,36 @@
       "cidade": "Luanda",
       "descricao": "Cortes e barba, sem marcação. Exemplo fictício.",
       "endereco": "Rua de Exemplo, Viana (fictício)",
-      "horario": "Seg a Sáb, 08h–20h; Dom, 09h–14h",
+      "horario": {
+        "dom": {
+          "abre": "09:00",
+          "fecha": "14:00"
+        },
+        "qua": {
+          "abre": "08:00",
+          "fecha": "20:00"
+        },
+        "qui": {
+          "abre": "08:00",
+          "fecha": "20:00"
+        },
+        "sab": {
+          "abre": "08:00",
+          "fecha": "20:00"
+        },
+        "seg": {
+          "abre": "08:00",
+          "fecha": "20:00"
+        },
+        "sex": {
+          "abre": "08:00",
+          "fecha": "20:00"
+        },
+        "ter": {
+          "abre": "08:00",
+          "fecha": "20:00"
+        }
+      },
       "id": "ex-barbearia-viana",
       "latitude": -8.903,
       "longitude": 13.373,
@@ -217,7 +305,32 @@
       "cidade": "Luanda",
       "descricao": "Barbearia no centro, cortes clássicos e modernos. Exemplo fictício.",
       "endereco": "Rua de Exemplo, Maianga (fictício)",
-      "horario": "Seg a Sáb, 08h–19h",
+      "horario": {
+        "qua": {
+          "abre": "08:00",
+          "fecha": "19:00"
+        },
+        "qui": {
+          "abre": "08:00",
+          "fecha": "19:00"
+        },
+        "sab": {
+          "abre": "08:00",
+          "fecha": "19:00"
+        },
+        "seg": {
+          "abre": "08:00",
+          "fecha": "19:00"
+        },
+        "sex": {
+          "abre": "08:00",
+          "fecha": "19:00"
+        },
+        "ter": {
+          "abre": "08:00",
+          "fecha": "19:00"
+        }
+      },
       "id": "ex-barbearia-maianga",
       "latitude": -8.828,
       "longitude": 13.245,
@@ -266,7 +379,32 @@
       "cidade": "Luanda",
       "descricao": "Telemóveis novos e usados com garantia da loja. Exemplo fictício.",
       "endereco": "Rua de Exemplo, Ingombota (fictício)",
-      "horario": "Seg a Sáb, 08h30–18h",
+      "horario": {
+        "qua": {
+          "abre": "08:30",
+          "fecha": "18:00"
+        },
+        "qui": {
+          "abre": "08:30",
+          "fecha": "18:00"
+        },
+        "sab": {
+          "abre": "08:30",
+          "fecha": "18:00"
+        },
+        "seg": {
+          "abre": "08:30",
+          "fecha": "18:00"
+        },
+        "sex": {
+          "abre": "08:30",
+          "fecha": "18:00"
+        },
+        "ter": {
+          "abre": "08:30",
+          "fecha": "18:00"
+        }
+      },
       "id": "ex-telemoveis-ingombota",
       "latitude": -8.814,
       "longitude": 13.234,
@@ -356,7 +494,32 @@
       "cidade": "Luanda",
       "descricao": "Smartphones e acessórios. Exemplo fictício.",
       "endereco": "Rua de Exemplo, Talatona (fictício)",
-      "horario": "Seg a Sáb, 09h–19h",
+      "horario": {
+        "qua": {
+          "abre": "09:00",
+          "fecha": "19:00"
+        },
+        "qui": {
+          "abre": "09:00",
+          "fecha": "19:00"
+        },
+        "sab": {
+          "abre": "09:00",
+          "fecha": "19:00"
+        },
+        "seg": {
+          "abre": "09:00",
+          "fecha": "19:00"
+        },
+        "sex": {
+          "abre": "09:00",
+          "fecha": "19:00"
+        },
+        "ter": {
+          "abre": "09:00",
+          "fecha": "19:00"
+        }
+      },
       "id": "ex-telemoveis-talatona",
       "latitude": -8.92,
       "longitude": 13.185,
@@ -428,7 +591,36 @@
       "cidade": "Luanda",
       "descricao": "Pão quente de manhã e à tarde. Exemplo fictício.",
       "endereco": "Rua de Exemplo, Sambizanga (fictício)",
-      "horario": "Todos os dias, 05h30–20h",
+      "horario": {
+        "dom": {
+          "abre": "05:30",
+          "fecha": "20:00"
+        },
+        "qua": {
+          "abre": "05:30",
+          "fecha": "20:00"
+        },
+        "qui": {
+          "abre": "05:30",
+          "fecha": "20:00"
+        },
+        "sab": {
+          "abre": "05:30",
+          "fecha": "20:00"
+        },
+        "seg": {
+          "abre": "05:30",
+          "fecha": "20:00"
+        },
+        "sex": {
+          "abre": "05:30",
+          "fecha": "20:00"
+        },
+        "ter": {
+          "abre": "05:30",
+          "fecha": "20:00"
+        }
+      },
       "id": "ex-padaria-sambizanga",
       "latitude": -8.799,
       "longitude": 13.264,
@@ -475,7 +667,32 @@
       "cidade": "Luanda",
       "descricao": "Roupa e sapatilhas para o dia a dia. Exemplo fictício.",
       "endereco": "Rua de Exemplo, Rangel (fictício)",
-      "horario": "Seg a Sáb, 08h–18h30",
+      "horario": {
+        "qua": {
+          "abre": "08:00",
+          "fecha": "18:30"
+        },
+        "qui": {
+          "abre": "08:00",
+          "fecha": "18:30"
+        },
+        "sab": {
+          "abre": "08:00",
+          "fecha": "18:30"
+        },
+        "seg": {
+          "abre": "08:00",
+          "fecha": "18:30"
+        },
+        "sex": {
+          "abre": "08:00",
+          "fecha": "18:30"
+        },
+        "ter": {
+          "abre": "08:00",
+          "fecha": "18:30"
+        }
+      },
       "id": "ex-roupa-rangel",
       "latitude": -8.822,
       "longitude": 13.262,

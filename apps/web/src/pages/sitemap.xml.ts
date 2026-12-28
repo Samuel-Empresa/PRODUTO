@@ -10,6 +10,8 @@ export const GET: APIRoute = async () => {
   const caminhos = [
     '',
     'registar/',
+    'privacidade/',
+    'termos/',
     'bairro/',
     ...agruparPorBairro(negocios).map((g) => `bairro/${g.slug}/`),
     'categoria/',

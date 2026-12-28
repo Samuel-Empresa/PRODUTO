@@ -1,7 +1,7 @@
 -- Sinónimos PT-AO expandidos (2026-12-21) — espelho da tabela de grupos em
 -- packages/busca/src/sinonimos.js (fonte da verdade no código; esta tabela
 -- serve futuras procuras SQL/trigram). Canónico sem acentos, como no pacote.
--- NÃO aplicada ainda: aplicar via MCP/painel quando houver acesso; o código
+-- Aplicada em 2026-12-22 via MCP (migração `sinonimos_pt_ao`); o código
 -- não depende dela (sinónimos vivem no pacote partilhado).
 insert into public.synonyms (term, canonical) values
  ('celular','telemovel'),('telefone','telemovel'),('smartphone','telemovel'),('fone','telemovel'),

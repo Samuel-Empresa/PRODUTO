@@ -39,20 +39,26 @@ const { negocio } = Astro.props;
   ]}
 >
   <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
-  <div id="detalhe" data-slug={negocio.slug}>
+  <div id="detalhe" data-slug={negocio.slug} data-negocio-id={!negocio.exemplo ? negocio.id : undefined}>
     <Fragment set:html={detalheNegocio(negocio)} />
   </div>
   <nav class="conteudo" aria-label="Mais em Luanda">
     {negocio.bairro && <p><a href={`${import.meta.env.BASE_URL}bairro/${slugify(negocio.bairro)}/`}>Mais negócios em {negocio.bairro} →</a></p>}
     <p><a href={`${import.meta.env.BASE_URL}categoria/${slugify(negocio.categoria)}/`}>Mais {negocio.categoria.toLowerCase()} em Luanda →</a></p>
   </nav>
-  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda</footer>
+  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda · <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a> · <a href={`${import.meta.env.BASE_URL}termos/`}>Termos</a></footer>
   <script>
     // Se houver Supabase configurado, actualiza preços/info sem rebuild.
     import { carregarCatalogo } from '../../lib/catalogo';
     import { detalheNegocio } from '../../lib/render';
+    import { registarEventoNegocio } from '../../lib/metricas';
     const caixa = document.getElementById('detalhe')!;
     const slug = caixa.dataset.slug;
+    // Visualização da página (contagem agregada, sem identificar
+    // ninguém; negócio fictício não tem data-negocio-id).
+    if (caixa.dataset.negocioId) {
+      void registarEventoNegocio(caixa.dataset.negocioId, 'visualizacao');
+    }
     carregarCatalogo().then(({ negocios, fonte }) => {
       if (fonte !== 'supabase') return;
       const fresco = negocios.find((n) => n.slug === slug);

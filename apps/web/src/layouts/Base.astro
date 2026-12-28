@@ -37,6 +37,13 @@ const imagemOg = urlAbsoluta('og-image.png');
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#0b6e4f" />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <!-- PWA instalável (nome temporário PRODUTO; noindex mantido acima) -->
+    <link rel="manifest" href={`${import.meta.env.BASE_URL}manifest.webmanifest`} />
+    <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}icons/apple-touch-icon.png`} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PRODUTO" />
     <!-- Open Graph / partilha (WhatsApp, Facebook, Instagram) -->
     <meta property="og:type" content={tipoOg} />
     <meta property="og:site_name" content={NOME_PLATAFORMA} />
@@ -57,6 +64,39 @@ const imagemOg = urlAbsoluta('og-image.png');
     {jsonLd && <script type="application/ld+json" set:html={jsonLdScript(jsonLd)} />}
   </head>
   <body>
+    <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
     <slot />
+    <script>
+      // Métricas do dono: conta cliques "Conversar WhatsApp" de forma
+      // agregada e sem identificar ninguém (ver lib/metricas.ts).
+      import { ligarMetricasWhatsApp } from '../lib/metricas';
+      import { ligarPartilha } from '../lib/partilha';
+      import { ligarHorarios } from '../lib/horario';
+      import { ligarPromocoes } from '../lib/condicoes';
+      import { ligarGuardar } from '../lib/guardar';
+      ligarMetricasWhatsApp();
+      // Selos aberto/fechado: estado calculado aqui, à hora de Luanda
+      // (o build estático não sabe a hora da visita). Apanha também
+      // cartões/detalhe re-renderizados no cliente.
+      ligarHorarios();
+      // Promoções com prazo: esconde as que expiraram depois do build.
+      ligarPromocoes();
+      // Botão "Partilhar" do detalhe do negócio (delegado: sobrevive
+      // ao re-render do detalhe no cliente).
+      ligarPartilha();
+      // Marcador "Guardar" dos cartões (só neste telemóvel).
+      ligarGuardar();
+    </script>
+    <script define:vars={{ base: import.meta.env.BASE_URL, producao: import.meta.env.PROD }}>
+      // Service worker (offline básico): só em produção e sobre HTTPS,
+      // para nunca servir cache velha em desenvolvimento.
+      if (producao && location.protocol === 'https:' && 'serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {
+            /* sem SW a app funciona na mesma, só sem offline */
+          });
+        });
+      }
+    </script>
   </body>
 </html>

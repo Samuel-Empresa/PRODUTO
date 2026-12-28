@@ -12,6 +12,7 @@
  * busca e assistentes lêem para recomendar um negócio local.
  */
 import type { Negocio } from './tipos';
+import { normalizarTelefone } from './contato';
 
 export const NOME_PLATAFORMA = 'PRODUTO'; // nome temporário
 export const DESCRICAO_PADRAO =
@@ -124,8 +125,10 @@ export function jsonLdNegocio(negocio: Negocio): Record<string, unknown> {
       ? `${negocio.descricao ?? ''} (Negócio fictício de exemplo.)`.trim()
       : negocio.descricao,
     url,
-    ...(telefoneInternacional(negocio.whatsapp)
-      ? { telephone: telefoneInternacional(negocio.whatsapp) }
+    // Telefone de voz do dono quando existe e é válido; senão o
+    // número do WhatsApp, como antes.
+    ...(normalizarTelefone(negocio.telefone)?.e164 ?? telefoneInternacional(negocio.whatsapp)
+      ? { telephone: normalizarTelefone(negocio.telefone)?.e164 ?? telefoneInternacional(negocio.whatsapp) }
       : {}),
     address: {
       '@type': 'PostalAddress',

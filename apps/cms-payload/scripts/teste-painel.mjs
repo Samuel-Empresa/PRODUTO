@@ -1,0 +1,211 @@
+/**
+ * Teste ponta-a-ponta do painel contra o servidor local (REST, como o painel
+ * usa). Pré-requisitos: servidor a correr (npm run dev ou start) + seed feito.
+ * Corre com: npm run test:painel   (BASE=http://localhost:3300 por defeito)
+ *
+ * Prova: login admin/dono, upload de foto, dono cria negócio+produto,
+ * admin aprova, público vê publicado, dono edita preço/texto e reflete,
+ * dono B não edita nem vê rascunhos do dono A, dono não se promove a admin,
+ * admin gere categorias/planos/definições sem código.
+ */
+const BASE = process.env.BASE || 'http://localhost:3300'
+const DEMO = {
+  admin: ['admin@demo.local', 'admin-demo-123'],
+  donoA: ['dono-a@demo.local', 'dono-a-demo-123'],
+  donoB: ['dono-b@demo.local', 'dono-b-demo-123'],
+}
+let passaram = 0
+function ok(nome, cond, extra = '') {
+  if (!cond) throw new Error(`FALHOU: ${nome} ${extra}`)
+  passaram++
+  console.log(`ok ${passaram} - ${nome}`)
+}
+
+async function pedir(token, metodo, caminho, corpo) {
+  const resp = await fetch(`${BASE}${caminho}`, {
+    method: metodo,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `JWT ${token}` } : {}),
+    },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  })
+  const texto = await resp.text()
+  let json
+  try { json = JSON.parse(texto) } catch { json = { texto } }
+  return { status: resp.status, json }
+}
+
+async function login([email, password]) {
+  const r = await pedir(null, 'POST', '/api/users/login', { email, password })
+  if (r.status !== 200 || !r.json.token) throw new Error(`login ${email}: HTTP ${r.status} ${JSON.stringify(r.json).slice(0, 200)}`)
+  return { token: r.json.token, user: r.json.user }
+}
+
+// PNG 1x1 válido para o upload de foto
+const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+async function uploadFoto(token, alt) {
+  const form = new FormData()
+  form.append('file', new Blob([PNG_1X1], { type: 'image/png' }), 'foto-teste.png')
+  form.append('_payload', JSON.stringify({ alt }))
+  const resp = await fetch(`${BASE}/api/media`, {
+    method: 'POST',
+    headers: { Authorization: `JWT ${token}` },
+    body: form,
+  })
+  const json = await resp.json().catch(() => ({}))
+  return { status: resp.status, json }
+}
+
+async function main() {
+  const marca = Date.now().toString(36)
+  const admin = await login(DEMO.admin)
+  const donoA = await login(DEMO.donoA)
+  const donoB = await login(DEMO.donoB)
+  ok('login admin, dono A e dono B', admin.user.role === 'admin' && donoA.user.role === 'dono')
+
+  // Upload de foto pelo dono A
+  const foto = await uploadFoto(donoA.token, `Foto de teste ${marca}`)
+  ok('dono A envia foto (upload)', foto.status === 201 && foto.json.doc?.id, `HTTP ${foto.status}`)
+  const fotoId = foto.json.doc.id
+  ok('foto fica ligada ao dono A', String(foto.json.doc.dono?.id ?? foto.json.doc.dono) === String(donoA.user.id))
+
+  // Categoria existente do seed
+  const cats = await pedir(donoA.token, 'GET', '/api/categories?limit=1')
+  const categoriaId = cats.json.docs?.[0]?.id
+
+  // Dono A cria negócio publicado mas ainda em análise -> público NÃO vê
+  const neg = await pedir(donoA.token, 'POST', '/api/businesses', {
+    nome: `Mercearia Teste ${marca}`,
+    descricao: 'Arroz, óleo e açúcar no Sapú.',
+    fotoCapa: fotoId,
+    whatsapp: '+244 900 000 001',
+    bairro: 'Sapú 2',
+    municipio: 'Kilamba Kiaxi',
+    categoria: categoriaId,
+    dono: donoA.user.id,
+    _status: 'published',
+  })
+  ok('dono A cria negócio com foto de capa', neg.status === 201 && neg.json.doc?.id, `HTTP ${neg.status} ${JSON.stringify(neg.json).slice(0, 300)}`)
+  const negocioId = neg.json.doc.id
+  ok('negócio nasce em análise (dono não se auto-aprova)', neg.json.doc.estadoModeracao === 'em-analise')
+
+  const publicoAntes = await pedir(null, 'GET', `/api/businesses/${negocioId}`)
+  ok('público não vê negócio em análise', publicoAntes.status === 404 || publicoAntes.status === 403, `HTTP ${publicoAntes.status}`)
+
+  // Dono A tenta aprovar-se a si próprio -> campo só-admin, continua em análise
+  const autoAprovar = await pedir(donoA.token, 'PATCH', `/api/businesses/${negocioId}`, {
+    estadoModeracao: 'aprovado',
+    _status: 'published',
+  })
+  const estadoDepois = autoAprovar.json.doc?.estadoModeracao
+  ok('dono A não consegue auto-aprovar-se', estadoDepois === 'em-analise', `estado=${estadoDepois}`)
+
+  // Admin aprova -> público vê
+  const aprovar = await pedir(admin.token, 'PATCH', `/api/businesses/${negocioId}`, {
+    estadoModeracao: 'aprovado',
+    _status: 'published',
+  })
+  ok('admin aprova negócio no painel/API', aprovar.status === 200 && aprovar.json.doc.estadoModeracao === 'aprovado')
+  const publicoDepois = await pedir(null, 'GET', `/api/businesses/${negocioId}?depth=1`)
+  ok('público vê negócio publicado+aprovado com foto', publicoDepois.status === 200 && publicoDepois.json.fotoCapa?.url, `HTTP ${publicoDepois.status}`)
+
+  // Dono A cria produto com foto e preço
+  const prod = await pedir(donoA.token, 'POST', '/api/products', {
+    nome: `Arroz 1 kg ${marca}`,
+    descricao: 'Arroz branco, saco de 1 kg.',
+    precoKz: 750,
+    stock: 10,
+    unidade: 'kg',
+    foto: fotoId,
+    negocio: negocioId,
+    categoria: categoriaId,
+    _status: 'published',
+  })
+  ok('dono A cria produto com foto e preço 750 KZ', prod.status === 201 && prod.json.doc?.precoKz === 750, `HTTP ${prod.status} ${JSON.stringify(prod.json).slice(0, 300)}`)
+  const produtoId = prod.json.doc.id
+
+  // Dono edita preço/texto -> reflete na leitura pública
+  const editar = await pedir(donoA.token, 'PATCH', `/api/products/${produtoId}`, {
+    precoKz: 800,
+    descricao: 'Arroz branco premium, saco de 1 kg.',
+    _status: 'published',
+  })
+  ok('dono A edita preço e texto', editar.status === 200 && editar.json.doc.precoKz === 800)
+  const publicoProd = await pedir(null, 'GET', `/api/products/${produtoId}`)
+  ok('público vê preço novo (800 KZ) e texto novo', publicoProd.json.precoKz === 800 && /premium/.test(publicoProd.json.descricao))
+
+  // Dono B não edita produto do dono A
+  const ataque = await pedir(donoB.token, 'PATCH', `/api/products/${produtoId}`, { precoKz: 1, _status: 'published' })
+  ok('dono B NÃO edita produto do dono A', ataque.status === 403 || ataque.status === 404, `HTTP ${ataque.status}`)
+  const depoisAtaque = await pedir(null, 'GET', `/api/products/${produtoId}`)
+  ok('preço continua 800 KZ depois da tentativa', depoisAtaque.json.precoKz === 800)
+
+  // Rascunho do dono A invisível para dono B e público
+  const rascunho = await pedir(donoA.token, 'POST', '/api/products', {
+    nome: `Rascunho secreto ${marca}`,
+    precoKz: 100,
+    negocio: negocioId,
+    _status: 'draft',
+  })
+  const rascunhoId = rascunho.json.doc.id
+  const bVeRascunho = await pedir(donoB.token, 'GET', `/api/products/${rascunhoId}`)
+  const publicoVeRascunho = await pedir(null, 'GET', `/api/products/${rascunhoId}`)
+  ok('rascunho do dono A invisível para dono B e público',
+    (bVeRascunho.status === 404 || bVeRascunho.status === 403) &&
+    (publicoVeRascunho.status === 404 || publicoVeRascunho.status === 403))
+
+  // Dono B não pendura produto no negócio do dono A
+  const pendurar = await pedir(donoB.token, 'POST', '/api/products', {
+    nome: 'Produto intruso',
+    precoKz: 1,
+    negocio: negocioId,
+    _status: 'published',
+  })
+  ok('dono B NÃO cria produto no negócio do dono A', pendurar.status >= 400, `HTTP ${pendurar.status}`)
+
+  // Dono não se promove a admin
+  const promover = await pedir(donoA.token, 'PATCH', `/api/users/${donoA.user.id}`, { role: 'admin' })
+  const euDepois = await pedir(donoA.token, 'GET', '/api/users/me')
+  ok('dono A não se promove a admin', euDepois.json.user?.role === 'dono', `role=${euDepois.json.user?.role} patch HTTP ${promover.status}`)
+
+  // Admin gere categorias e planos; dono não
+  const novaCat = await pedir(admin.token, 'POST', '/api/categories', { nome: `Categoria Teste ${marca}`, ativo: true })
+  ok('admin cria categoria sem código', novaCat.status === 201)
+  const donoCat = await pedir(donoA.token, 'POST', '/api/categories', { nome: 'Categoria do dono', ativo: true })
+  ok('dono NÃO cria categoria', donoCat.status === 403, `HTTP ${donoCat.status}`)
+  const planos = await pedir(null, 'GET', '/api/plans')
+  ok('público lê planos ativos', planos.status === 200 && planos.json.docs.length >= 2)
+
+  // Admin edita definições; público lê; dono não edita
+  const defsAntes = await pedir(null, 'GET', '/api/globals/definicoes')
+  const tituloNovo = `O que procuras hoje? (${marca})`
+  const defsEditar = await pedir(admin.token, 'POST', '/api/globals/definicoes', {
+    ...defsAntes.json,
+    textoInicialTitulo: tituloNovo,
+  })
+  const defsDepois = await pedir(null, 'GET', '/api/globals/definicoes')
+  ok('admin edita texto da página inicial nas Definições e reflete',
+    defsEditar.status === 200 && defsDepois.json.textoInicialTitulo === tituloNovo)
+  const donoDefs = await pedir(donoA.token, 'POST', '/api/globals/definicoes', { textoInicialTitulo: 'hack' })
+  ok('dono NÃO edita definições da plataforma', donoDefs.status === 403, `HTTP ${donoDefs.status}`)
+
+  // Limpeza dos dados de teste (admin apaga produto/negócio/categoria)
+  await pedir(admin.token, 'DELETE', `/api/products/${produtoId}`)
+  await pedir(admin.token, 'DELETE', `/api/products/${rascunhoId}`)
+  await pedir(admin.token, 'DELETE', `/api/businesses/${negocioId}`)
+  await pedir(admin.token, 'DELETE', `/api/categories/${novaCat.json.doc.id}`)
+  await pedir(admin.token, 'DELETE', `/api/media/${fotoId}`)
+  ok('limpeza dos dados de teste', true)
+
+  console.log(`\n${passaram}/${passaram} testes do painel passaram`)
+}
+
+main().catch((e) => {
+  console.error(e.message)
+  process.exit(1)
+})

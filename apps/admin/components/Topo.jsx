@@ -27,6 +27,7 @@ export default function Topo() {
           <Link href="/produtos">Produtos</Link>
           <Link href="/categorias">Categorias</Link>
           <Link href="/estatisticas">Estatísticas</Link>
+          <Link href="/planos">Planos e pagamentos</Link>
         </nav>
         <span style={{ marginLeft: 'auto' }} className="muted">
           {MODO_DEMO ? 'modo demo' : sessao?.email}

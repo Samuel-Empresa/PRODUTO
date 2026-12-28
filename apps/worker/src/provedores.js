@@ -19,7 +19,7 @@ export function provedoresConfigurados(env = {}) {
       nome: "openrouter",
       chave: env.OPENROUTER_API_KEY,
       url: "https://openrouter.ai/api/v1/chat/completions",
-      modelo: env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
+      modelo: env.OPENROUTER_MODEL || "nvidia/nemotron-3.5-lightning:free",
       cabecalhosExtra: {
         // Identificação pedida pelo OpenRouter; sem dados do utilizador.
         "HTTP-Referer": env.APP_URL || "https://localhost",
@@ -30,21 +30,22 @@ export function provedoresConfigurados(env = {}) {
       nome: "groq",
       chave: env.GROQ_API_KEY,
       url: "https://api.groq.com/openai/v1/chat/completions",
-      modelo: env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      modelo: env.GROQ_MODEL || "qwen/qwen3.8-27b",
       cabecalhosExtra: {},
     },
     {
       nome: "kafox",
       chave: env.KAFOX_API_KEY,
-      // Host registado: api.kafox.dev. A rota/modelo exactos não estão
-      // confirmados na documentação local, por isso são configuráveis e o
+      // Host api.kafox.dev, modelo kafox-free confirmado 2026-12-22;
+      // configurável por env como os outros.
       // provedor só entra no fallback quando KAFOX_MODEL está definido.
       url: `${String(env.KAFOX_BASE_URL || "https://api.kafox.dev/v1").replace(/\/$/, "")}/chat/completions`,
-      modelo: env.KAFOX_MODEL || null,
+      modelo: env.KAFOX_MODEL || "kafox-free",
       cabecalhosExtra: {},
     },
   ];
-  return lista.filter((p) => typeof p.chave === "string" && p.chave.length > 0 && p.modelo);
+  return lista.filter((p) => typeof p.chave === "string" && p.chave.trim().length > 0 && p.modelo)
+    .map((p) => ({ ...p, chave: p.chave.trim() }));
 }
 
 /** Estado (sem valores) para o /api/saude. */
@@ -84,6 +85,7 @@ export async function chamarIA({ env, fetchImpl, mensagens, timeoutMs = TIMEOUT_
           method: "POST",
           headers: {
             "content-type": "application/json",
+            "user-agent": "Mozilla/5.0 (compatible; PRODUTO/1.0)",
             authorization: `Bearer ${provedor.chave}`,
             ...provedor.cabecalhosExtra,
           },
@@ -91,7 +93,7 @@ export async function chamarIA({ env, fetchImpl, mensagens, timeoutMs = TIMEOUT_
             model: provedor.modelo,
             messages: mensagens,
             temperature: 0.3,
-            max_tokens: 500,
+            max_tokens: 2000,
           }),
         },
         timeoutMs,
@@ -175,7 +177,8 @@ export async function consultarUpstash({ env, fetchImpl, texto, vetor, topK, fil
       `${base}/${porTexto ? "query-data" : "query"}`,
       {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        headers: { "content-type": "application/json",
+            "user-agent": "Mozilla/5.0 (compatible; PRODUTO/1.0)", authorization: `Bearer ${token}` },
         body: JSON.stringify(corpo),
       },
       timeoutMs,

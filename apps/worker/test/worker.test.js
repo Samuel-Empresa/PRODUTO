@@ -234,11 +234,12 @@ test("rotas e métodos desconhecidos", async () => {
   assert.equal((await handler(pedido("/api/busca-ia", { metodo: "GET" }), {})).status, 405);
 });
 
-test("provedores: ordem e Kafox só com modelo definido", () => {
-  const semModelo = provedoresConfigurados({
+test("provedores: ordem e modelos por defeito atuais", () => {
+  const padrao = provedoresConfigurados({
     OPENROUTER_API_KEY: "a", GROQ_API_KEY: "b", KAFOX_API_KEY: "c",
   });
-  assert.deepEqual(semModelo.map((p) => p.nome), ["openrouter", "groq"]);
+  assert.deepEqual(padrao.map((p) => p.nome), ["openrouter", "groq", "kafox"]);
+  assert.equal(padrao[2].modelo, "kafox-free");
 
   const comModelo = provedoresConfigurados({
     KAFOX_API_KEY: "c", KAFOX_MODEL: "modelo-x",

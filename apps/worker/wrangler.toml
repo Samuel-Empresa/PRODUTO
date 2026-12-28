@@ -8,16 +8,16 @@ workers_dev = true
 # Variáveis NÃO secretas. Ajustar ALLOWED_ORIGINS para o domínio real do
 # frontend (Cloudflare Pages) antes de lançar; sem ela só localhost:4321 passa.
 [vars]
-ALLOWED_ORIGINS = "http://localhost:4321,http://127.0.0.1:4321"
+ALLOWED_ORIGINS = "https://produto-preview.pages.dev,http://localhost:4321"
 RATE_LIMIT_POR_MINUTO = "100"
 CACHE_TTL_SEGUNDOS = "300"
 CACHE_VETORIAL_TTL_SEGUNDOS = "60"
-NEED_CACHE_TTL_SEGUNDOS = "86400"  # cache de necessidades no Supabase (0 desliga)
+NEED_CACHE_TTL_SEGUNDOS = "0"  # como está no painel (0 desliga a cache de necessidades)
 # Modelos gratuitos configuráveis (trocar sem mexer no código):
-OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
-GROQ_MODEL = "llama-3.3-70b-versatile"
-# KAFOX_MODEL = ""            # definir para o Kafox entrar no fallback
-# KAFOX_BASE_URL = "https://api.kafox.dev/v1"
+OPENROUTER_MODEL = "nvidia/nemotron-3.5-lightning:free"
+GROQ_MODEL = "qwen/qwen3.8-27b"
+KAFOX_MODEL = "kafox-free"
+KAFOX_BASE_URL = "https://api.kafox.dev/v1"
 
 # Segredos (nunca aqui, nunca no git) — definir com:
 #   npx wrangler secret put OPENROUTER_API_KEY

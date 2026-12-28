@@ -1,0 +1,112 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+  titulo="Termos de uso — PRODUTO (rascunho, pré-lançamento)"
+  descricao="Termos de uso em rascunho da plataforma PRODUTO (nome temporário, pré-lançamento): catálogo gratuito de negócios locais de Luanda, preços confirmados com cada negócio."
+  caminho="termos/"
+>
+  <main class="conteudo texto-legal" id="conteudo" tabindex="-1">
+    <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
+    <h1>Termos de uso</h1>
+    <p class="aviso-exemplo">
+      <strong>Rascunho de pré-lançamento.</strong> O PRODUTO é um nome
+      temporário e a plataforma ainda não foi lançada ao público. Estes
+      termos são uma proposta em português simples e serão revistos antes
+      do lançamento.
+    </p>
+
+    <h2>O que é a plataforma</h2>
+    <ul>
+      <li>
+        Um catálogo gratuito de negócios locais de Luanda: quem procura
+        escreve ou fala o que quer, vê produtos e preços em kwanzas e fala
+        directamente com o negócio no WhatsApp.
+      </li>
+      <li>
+        É gratuito para quem procura e para os negócios registados. Se um
+        dia houver serviços pagos opcionais, serão anunciados antes e nunca
+        cobrados sem aceitação clara.
+      </li>
+      <li>
+        Nesta fase de pré-visualização, alguns negócios mostrados são
+        <strong>exemplos fictícios</strong>, marcados como tal, só para
+        demonstrar como a plataforma funciona.
+      </li>
+    </ul>
+
+    <h2>Preços e disponibilidade</h2>
+    <ul>
+      <li>
+        Os preços e o stock são indicados pelos negócios e podem mudar sem
+        aviso. <strong>Confirma sempre preço e disponibilidade na conversa
+        com o negócio</strong> antes de te deslocares ou pagares.
+      </li>
+      <li>
+        A plataforma não vende os produtos, não recebe pagamentos e não é
+        parte da compra: a relação de compra é entre ti e o negócio.
+      </li>
+      <li>
+        O assistente de respostas só usa negócios e preços que estão no
+        catálogo. Se não encontrar, diz que não encontrou — não inventa
+        lojas nem preços. Mesmo assim, confirma os detalhes com o negócio.
+      </li>
+    </ul>
+
+    <h2>Registo de negócios</h2>
+    <ul>
+      <li>
+        O registo é gratuito e entra como <strong>pendente</strong>: só
+        aparece nas procuras depois de verificado e aprovado, e depois de o
+        dono confirmar os dados da página.
+      </li>
+      <li>
+        O dono compromete-se a dar dados verdadeiros (nome, bairro, WhatsApp
+        comercial, produtos e preços) e a avisar quando algo mudar.
+      </li>
+      <li>
+        NIF e alvará são opcionais no arranque e, se fornecidos, ficam
+        privados e nunca aparecem publicamente (ver
+        <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a>).
+      </li>
+      <li>
+        Podemos suspender ou remover registos com dados falsos, preços
+        enganadores repetidos, negócio fechado ou uso abusivo da plataforma.
+        O dono pode pedir a correcção ou remoção dos seus dados a qualquer
+        momento.
+      </li>
+    </ul>
+
+    <h2>Uso aceitável</h2>
+    <ul>
+      <li>Não uses a plataforma para spam, fraude ou mensagens comerciais não autorizadas.</li>
+      <li>Não tentes aceder a dados privados de outros negócios ou de utilizadores.</li>
+      <li>
+        Os números de WhatsApp publicados são para clientes contactarem os
+        negócios sobre os seus produtos e serviços — não para listas de
+        transmissão nem publicidade de terceiros.
+      </li>
+    </ul>
+
+    <h2>Responsabilidade e mudanças</h2>
+    <ul>
+      <li>
+        Fazemos o possível para manter a informação correcta e o serviço a
+        funcionar, mas em pré-lançamento o serviço é fornecido “como está”,
+        sem garantia de funcionamento contínuo.
+      </li>
+      <li>
+        Estes termos podem mudar; a versão que vale é a publicada nesta
+        página, com a data de actualização. Mudanças importantes serão
+        anunciadas na plataforma antes de entrarem em vigor no lançamento.
+      </li>
+      <li>Última actualização deste rascunho: dezembro de 2026 (pré-lançamento).</li>
+    </ul>
+    <p><a href={`${import.meta.env.BASE_URL}privacidade/`}>Ver também a Privacidade (rascunho) →</a></p>
+  </main>
+  <footer class="rodape">
+    PRODUTO (nome temporário) · Negócios locais de Luanda ·
+    <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a> ·
+    <a href={`${import.meta.env.BASE_URL}termos/`}>Termos</a>
+  </footer>
+</Base>

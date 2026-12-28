@@ -1,5 +1,7 @@
 {
   "dependencies": {
+    "@produto/emails": "file:../../packages/emails",
+    "@produto/planos": "file:../../packages/planos",
     "@produto/procura": "file:../../packages/procura",
     "@produto/registo": "file:../../packages/registo",
     "next": "^15.1.0",
@@ -12,7 +14,7 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev -p 3100",
-    "start": "next start -p 3100"
+    "start": "npx --yes serve@14 out -l 3100"
   },
   "version": "0.1.0"
 }

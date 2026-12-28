@@ -99,9 +99,7 @@ Variáveis não secretas em `wrangler.toml` `[vars]`:
 Pages antes de lançar), `RATE_LIMIT_POR_MINUTO` (defeito 100, como em
 `seguranca_plataforma.md`), `CACHE_TTL_SEGUNDOS` (300),
 `CACHE_VETORIAL_TTL_SEGUNDOS` (60), `OPENROUTER_MODEL`, `GROQ_MODEL`,
-`KAFOX_MODEL` + `KAFOX_BASE_URL` (o Kafox só entra no fallback com
-`KAFOX_MODEL` definido: a rota/modelo exactos não estão confirmados na
-documentação local; defeito da base é `https://api.kafox.dev/v1`).
+`KAFOX_MODEL` (defeito `kafox-free`, confirmado 2026-12-22) + `KAFOX_BASE_URL`.
 
 ## Segurança e limites conhecidos
 

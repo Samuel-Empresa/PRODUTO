@@ -12,7 +12,7 @@ npm install
 npm run dev      # desenvolvimento
 npm run build    # gera dist/ (site estático)
 npm run preview  # pré-visualizar o build
-npm test         # busca + voz (node --test, 5 testes)
+npm test         # busca + voz + assistente/registo/PWA (node --test, 13 testes)
 npm run check    # astro check
 ```
 
@@ -47,6 +47,31 @@ npm run check    # astro check
   (`/bairro/<slug>/`) e por categoria (`/categoria/<slug>/`) com títulos em
   português. A pré-visualização continua **noindex**; no lançamento define-se
   `PUBLIC_SITE_URL` com o domínio real e tira-se o noindex.
+- **Assistente IA (chat)** na página inicial (`src/lib/assistente.ts`):
+  a busca local encontra candidatos reais do catálogo e o Worker
+  (`PUBLIC_WORKER_URL`, por defeito o de pré-visualização;
+  `POST /api/busca-ia`) ordena/resume. Regra dura: nunca inventa negócios
+  nem preços — a resposta do Worker só é aceite se os ids forem dos
+  candidatos enviados e os preços do resumo existirem no catálogo/pergunta;
+  cartões mostrados são sempre os dados locais. Sem resultados ou com o
+  Worker em baixo/sem secrets, responde o resumo local e sugere reformular.
+- **PWA instalável + offline básico**: `public/manifest.webmanifest`,
+  ícones gerados do `favicon.svg` (`public/icons/`, 192/512/maskable/apple),
+  `public/sw.js` (shell em pré-cache, navegações rede-primeiro com
+  `offline.html`, estáticos stale-while-revalidate, último catálogo
+  Supabase guardado; POST nunca em cache) registado só em produção+HTTPS.
+  Nome temporário PRODUTO e noindex mantidos.
+- **Registo agregado de buscas** (`src/lib/registo-busca.ts`): envia para
+  `search_history` (REST, publishable key) só a consulta normalizada
+  (emails/links/telefones apagados) + nº de resultados, uma vez por
+  consulta/sessão, falha silenciosa. Política actual: insert anon com
+  query ≤ 200 (migração 0002); leitura só admin.
+- **Acessibilidade mobile**: skip-link, foco visível, aria-labels nos
+  cartões/chat, alvos táteis ≥ 44px, contraste do botão WhatsApp corrigido
+  (3,0:1 → 5,3:1). Sem imagens de conteúdo (só ícones), por isso nada de
+  lazy-load a aplicar.
+- **Páginas legais rascunho**: `/privacidade/` e `/termos/` em português
+  simples, marcadas pré-lançamento, ligadas nos rodapés e no sitemap.
 - **Página do negócio / mini-site** (`src/pages/negocio/[slug].astro`):
   gerada no build, com info, catálogo completo e botões fixos de WhatsApp
   e Localização. `/negocio/?slug=...` é o fallback para negócios ainda
@@ -72,8 +97,9 @@ npm run check    # astro check
 
 ## Limitações conhecidas (MVP)
 
-- Sem IA/embeddings ainda: a busca é MiniSearch + regras simples. A busca
-  híbrida (Upstash + Worker + IA) é a fase seguinte.
+- IA real depende dos secrets do Worker (OpenRouter/Groq/Kafox): sem eles,
+  o assistente usa o resumo local do Worker/frontend — provado contra o
+  Worker real (`fonte: "local"`). Embeddings/Upstash no frontend: depois.
 - Voz depende do browser (Chrome/Android costuma suportar; nem todos).
 - Sem cadastro de negócios, contas, anúncios nem painel — fora deste MVP.
 - Distância é em linha recta (haversine), não tempo de caminho.

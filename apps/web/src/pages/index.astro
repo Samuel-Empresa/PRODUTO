@@ -29,19 +29,26 @@ const exemplos = [
       <div class="marca">PRODUTO <span class="selo">nome temporário · MVP</span></div>
       <h1>O que procuras em Luanda?</h1>
       <p class="lead">
-        Escreve ou fala como falas com uma pessoa. Nós mostramos negócios
+        Escreve ou fala como falas com uma pessoa. Mostramos negócios
         locais com preço e contacto directo no WhatsApp.
       </p>
+      {/* Barra de pesquisa em pílula (padrão Discover adaptado):
+          lupa à esquerda, microfone (voz real) e câmara à direita.
+          A câmara é só visual por agora — foto-busca é funcionalidade
+          futura e o botão diz isso, não finge procurar por foto. */}
       <form class="cartao-busca" id="form-busca" role="search">
-        <label class="sr-only" for="campo-busca" style="position:absolute;left:-9999px">
+        <label class="sr-only" for="campo-busca">
           Pesquisar por produto, serviço ou loja
         </label>
         <div class="linha-busca">
+          <span class="busca-lupa" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20.5 20.5-4.6-4.6"></path></svg>
+          </span>
           <input
             id="campo-busca"
             type="search"
             name="q"
-            placeholder="Ex.: arroz a 750Kz, barbearia perto de mim…"
+            placeholder="Pesquisa em Luanda: arroz a 750Kz…"
             autocomplete="off"
             enterkeyhint="search"
           />
@@ -52,17 +59,46 @@ const exemplos = [
               <path d="M5 10a7 7 0 0 0 14 0M12 19v3"></path>
             </svg>
           </button>
-          <button type="submit" class="btn-icone btn-procurar">Procurar</button>
+          <button type="button" class="btn-icone btn-camara" id="btn-camara"
+            aria-label="Pesquisar por foto (ainda não disponível)" aria-expanded="false"
+            aria-controls="estado-foto" title="Pesquisar por foto (em breve)">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"></path>
+              <circle cx="12" cy="13.5" r="3.5"></circle>
+            </svg>
+          </button>
+          <button type="submit" class="btn-procurar">Procurar</button>
         </div>
         <p class="estado-voz" id="estado-voz" aria-live="polite"></p>
+        <p class="estado-foto" id="estado-foto" role="status" hidden>
+          Pesquisar por foto ainda não está disponível — estamos a
+          preparar essa função. Por agora escreve ou fala o que procuras.
+        </p>
         <div class="exemplos" aria-label="Exemplos de pesquisa">
           {exemplos.map((e) => <button type="button" data-exemplo={e}>{e}</button>)}
         </div>
       </form>
+      {/* Atalhos redondos de categorias (como os atalhos do Discover) */}
+      <nav class="atalhos" aria-label="Categorias em Luanda">
+        {categorias.map((c) => (
+          <a class="atalho" href={`${import.meta.env.BASE_URL}categoria/${c.slug}/`}>
+            <span class="atalho-circulo" aria-hidden="true">{tituloCategoria(c.nome).slice(0, 1)}</span>
+            <span class="atalho-nome">{tituloCategoria(c.nome)}</span>
+          </a>
+        ))}
+        <a class="atalho" href={`${import.meta.env.BASE_URL}bairro/`}>
+          <span class="atalho-circulo" aria-hidden="true">◎</span>
+          <span class="atalho-nome">Bairros</span>
+        </a>
+        <a class="atalho" href={`${import.meta.env.BASE_URL}registar/`}>
+          <span class="atalho-circulo" aria-hidden="true">+</span>
+          <span class="atalho-nome">Registar negócio</span>
+        </a>
+      </nav>
     </div>
   </header>
 
-  <main class="conteudo">
+  <main class="conteudo" id="conteudo" tabindex="-1">
     <div class="aviso-exemplo" id="aviso-fonte">
       A mostrar <strong>dados fictícios de exemplo</strong> (negócios inventados)
       para demonstrar o MVP. Quando houver negócios reais, aparecem aqui.
@@ -72,6 +108,32 @@ const exemplos = [
     <button type="button" class="btn-ouvir" id="btn-ouvir" hidden>Ouvir a resposta</button>
     <section class="feed" id="feed" aria-label="Resultados">
       {inicial.map((r) => <Fragment set:html={cartaoResultado(r)} />)}
+    </section>
+
+    <section class="assistente" aria-labelledby="assistente-titulo">
+      <h2 id="assistente-titulo">Pergunta ao assistente</h2>
+      <p class="nota">
+        Escreve como falas com uma pessoa. O assistente responde só com
+        negócios e preços que estão no catálogo — se não houver, diz que
+        não encontrou, nunca inventa.
+      </p>
+      <div class="chat-registo" id="chat-registo" role="log" aria-live="polite"
+           aria-label="Conversa com o assistente"></div>
+      <form id="form-chat">
+        <label class="sr-only" for="campo-chat">A tua pergunta ao assistente</label>
+        <div class="linha-chat">
+          <input
+            id="campo-chat"
+            type="text"
+            name="pergunta"
+            placeholder="Ex.: onde compro arroz barato no Sapú?"
+            autocomplete="off"
+            enterkeyhint="send"
+            maxlength="300"
+          />
+          <button type="submit" class="btn-enviar" id="btn-chat">Perguntar</button>
+        </div>
+      </form>
     </section>
   </main>
 
@@ -94,6 +156,10 @@ const exemplos = [
     PRODUTO é um nome temporário. Plataforma gratuita para quem procura e
     para os negócios locais de Luanda. Os preços e a disponibilidade são
     confirmados na conversa com cada negócio.
+    <nav aria-label="Informação legal">
+      <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a> ·
+      <a href={`${import.meta.env.BASE_URL}termos/`}>Termos</a>
+    </nav>
   </footer>
 
   <script>
@@ -101,6 +167,8 @@ const exemplos = [
     import { Buscador, extrairIntencao } from '../lib/busca';
     import { criarBuscaVoz } from '../lib/voz';
     import { cartaoResultado, escapar } from '../lib/render';
+    import { perguntarAssistente } from '../lib/assistente';
+    import { registarBuscaAgregada } from '../lib/registo-busca';
     import type { Resultado } from '../lib/busca';
 
     const campo = document.getElementById('campo-busca') as HTMLInputElement;
@@ -154,10 +222,10 @@ const exemplos = [
         : 'Sem localização: a mostrar resultados de toda Luanda. Podes dizer o bairro, por exemplo “barbearia em Viana”.';
     }
 
-    async function pesquisar(): Promise<void> {
+    async function pesquisar(consultaDada?: string): Promise<{ consulta: string; resultados: Resultado[] }> {
       await pronto;
-      if (!buscador) return;
-      const consulta = campo.value.trim();
+      if (!buscador) return { consulta: '', resultados: [] };
+      const consulta = (consultaDada ?? campo.value).trim();
       const intencao = extrairIntencao(consulta);
       if (intencao.pertoDeMim) await pedirPosicao();
       const { resultados, relaxouPreco } = buscador.buscar(intencao, posicao);
@@ -178,14 +246,75 @@ const exemplos = [
         : `<div class="vazio"><strong>Sem resultados.</strong><br/>${escapar(ultimoResumo)}</div>`;
       const url = consulta ? `?q=${encodeURIComponent(consulta)}` : location.pathname;
       history.replaceState(null, '', url);
+      // Registo agregado (consulta normalizada + nº de resultados, sem
+      // dados pessoais); falha em silêncio se o servidor recusar.
+      if (consulta) void registarBuscaAgregada(consulta, resultados.length);
+      return { consulta, resultados };
     }
 
     document.getElementById('form-busca')!.addEventListener('submit', (e) => {
       e.preventDefault();
       void pesquisar();
     });
+    // Câmara: foto-busca é funcionalidade futura. O botão só mostra o
+    // aviso honesto — não abre câmara nem finge procurar por foto.
+    const btnCamara = document.getElementById('btn-camara') as HTMLButtonElement;
+    const estadoFoto = document.getElementById('estado-foto')!;
+    btnCamara.addEventListener('click', () => {
+      const abrir = estadoFoto.hidden;
+      estadoFoto.hidden = !abrir;
+      btnCamara.setAttribute('aria-expanded', String(abrir));
+      if (abrir) campo.focus();
+    });
+
     document.querySelectorAll<HTMLButtonElement>('[data-exemplo]').forEach((b) => {
       b.addEventListener('click', () => { campo.value = b.dataset.exemplo ?? ''; void pesquisar(); });
+    });
+
+    // Assistente IA: busca local primeiro (candidatos reais do catálogo),
+    // depois o Worker ordena/resume; se falhar, resumo local. Os cartões
+    // mostrados são sempre os dados locais, nunca texto da IA.
+    const chatRegisto = document.getElementById('chat-registo')!;
+    const campoChat = document.getElementById('campo-chat') as HTMLInputElement;
+    const btnChat = document.getElementById('btn-chat') as HTMLButtonElement;
+    function acrescentarMsg(classe: string, texto: string, sugestoes: string[] = []): HTMLElement {
+      const div = document.createElement('div');
+      div.className = `msg ${classe}`;
+      div.innerHTML = `<p>${escapar(texto)}</p>` +
+        (sugestoes.length
+          ? `<p class="sugestoes">Podes também tentar: ${sugestoes.map(escapar).join(' · ')}</p>`
+          : '');
+      chatRegisto.appendChild(div);
+      div.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return div;
+    }
+    document.getElementById('form-chat')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pergunta = campoChat.value.trim();
+      if (!pergunta || btnChat.disabled) return;
+      campoChat.value = '';
+      campo.value = pergunta;
+      acrescentarMsg('msg-utilizador', pergunta);
+      const espera = acrescentarMsg('msg-assistente', 'A procurar no catálogo…');
+      btnChat.disabled = true;
+      btnChat.setAttribute('aria-busy', 'true');
+      void (async () => {
+        try {
+          const { resultados } = await pesquisar(pergunta);
+          const resposta = await perguntarAssistente(pergunta, resultados, { posicao });
+          if (resposta.resultados.length) {
+            feed.innerHTML = resposta.resultados.map(cartaoResultado).join('');
+          }
+          ultimoResumo = resposta.resumo;
+          resumo.textContent = resposta.resumo;
+          espera.remove();
+          acrescentarMsg('msg-assistente', resposta.resumo, resposta.sugestoes);
+        } finally {
+          btnChat.disabled = false;
+          btnChat.removeAttribute('aria-busy');
+          campoChat.focus();
+        }
+      })();
     });
 
     // Ouvir a resposta (síntese de voz do browser, sem custo).

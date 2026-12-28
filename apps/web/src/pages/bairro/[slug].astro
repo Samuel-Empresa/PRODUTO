@@ -40,7 +40,7 @@ const descricao = `Encontra ${categorias.map(tituloCategoria).join(', ').toLower
     ]),
   ]}
 >
-  <main class="conteudo">
+  <main class="conteudo" id="conteudo" tabindex="-1">
     <a class="voltar" href={import.meta.env.BASE_URL}>← Voltar à procura</a>
     <h1>Negócios locais em {grupo.nome}</h1>
     <p class="lead">{descricao}</p>
@@ -51,5 +51,5 @@ const descricao = `Encontra ${categorias.map(tituloCategoria).join(', ').toLower
       ))}
     </nav>
   </main>
-  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda</footer>
+  <footer class="rodape">PRODUTO (nome temporário) · Negócios locais de Luanda · <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a> · <a href={`${import.meta.env.BASE_URL}termos/`}>Termos</a></footer>
 </Base>
