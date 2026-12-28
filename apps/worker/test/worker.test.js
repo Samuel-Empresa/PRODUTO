@@ -1,8 +1,12 @@
-import { test } from "node:test";
+import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { criarHandler } from "../src/index.js";
 import { interpretarRespostaIA, interpretarRespostaVisao, provedoresConfigurados, provedoresVisao } from "../src/provedores.js";
 import { criarLimitador, origensPermitidas } from "../src/seguranca.js";
+import { limparEstadoGestor } from "../src/gestor-provedores.js";
+
+// Cooldown/contagem do gestor são estado do isolate: limpar entre testes.
+beforeEach(() => limparEstadoGestor());
 
 const CANDIDATOS = [
   { id: "a", nome: "Arroz branco 5kg", negocio: "Loja Kikolo", preco_kz: 700, distancia_km: 4.5, stock: 12, nif: "123456789", whatsapp: "+244900000000" },
@@ -70,12 +74,12 @@ test("busca-ia sem chaves: ranking + resumo local, sem rede", async () => {
   assert.ok(!JSON.stringify(corpo).includes("whatsapp"));
 });
 
-test("busca-ia: fallback OpenRouter(429) -> Groq(responde)", async () => {
+test("busca-ia: gestor Groq(429) -> OpenRouter(responde)", async () => {
   const chamadas = [];
   const fetchImpl = async (url, opcoes) => {
     chamadas.push(url);
-    if (url.includes("openrouter")) return new Response("{}", { status: 429 });
-    assert.equal(opcoes.headers.authorization, "Bearer chave-groq");
+    if (url.includes("groq")) return new Response("{}", { status: 429 });
+    assert.equal(opcoes.headers.authorization, "Bearer chave-or");
     // O prompt não leva NIF nem WhatsApp.
     assert.ok(!opcoes.body.includes("123456789"));
     return Response.json({
@@ -89,7 +93,7 @@ test("busca-ia: fallback OpenRouter(429) -> Groq(responde)", async () => {
   );
   const corpo = await r.json();
   assert.equal(corpo.fonte, "ia");
-  assert.equal(corpo.provedor, "groq");
+  assert.equal(corpo.provedor, "openrouter");
   assert.equal(corpo.resumo, "A Loja do Bairro está perto.");
   assert.deepEqual(corpo.sugestoes, ["Só o mais barato"]);
   assert.equal(chamadas.length, 2);
@@ -238,8 +242,8 @@ test("provedores: ordem e modelos por defeito atuais", () => {
   const padrao = provedoresConfigurados({
     OPENROUTER_API_KEY: "a", GROQ_API_KEY: "b", KAFOX_API_KEY: "c",
   });
-  assert.deepEqual(padrao.map((p) => p.nome), ["openrouter", "groq", "kafox"]);
-  assert.equal(padrao[2].modelo, "kafox-free");
+  assert.deepEqual(padrao.map((p) => p.nome), ["groq", "kafox", "openrouter"]);
+  assert.equal(padrao[1].modelo, "kafox-free");
 
   const comModelo = provedoresConfigurados({
     KAFOX_API_KEY: "c", KAFOX_MODEL: "modelo-x",

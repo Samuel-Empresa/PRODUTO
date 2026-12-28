@@ -7,8 +7,9 @@
 // Endpoints:
 //   GET  /api/saude      estado do serviço e do que está configurado (sem chaves)
 //   POST /api/busca-ia   pergunta + candidatos -> intenção, ranking e resumo
-//                        da IA (fallback OpenRouter -> Groq -> Kafox; se
-//                        nenhum responder, resumo local determinístico)
+//                        da IA (gestor de provedores: Groq -> Kafox ->
+//                        OpenRouter em corrida com atraso; se nenhum
+//                        responder, resumo local determinístico)
 //   POST /api/vetorial   texto ou vetor -> resultados do Upstash Vector
 //   POST /api/foto-busca foto (data URL comprimida) -> termo do produto
 //                        identificado por IA de visão gratuita; a foto
@@ -26,6 +27,7 @@ import {
   resumoLocal,
 } from "../../../packages/busca/src/index.js";
 import { chamarIA, chamarVisao, consultarUpstash, estadoProvedores, interpretarRespostaIA, interpretarRespostaVisao, precosMencionados, resumoIaValido } from "./provedores.js";
+import { lerGestor, resolverProvedores } from "./gestor-provedores.js";
 import {
   chaveNecessidade,
   gravarNeedCache,
@@ -245,6 +247,7 @@ async function tratarBuscaIa(request, env, deps, cors) {
       fetchImpl: deps.fetchImpl,
       mensagens: mensagensResumo(pergunta, intencao, resultados),
       log: deps.log,
+      ctx: deps.ctx,
     });
     if (ia) {
       const interpretado = interpretarRespostaIA(ia.texto);
@@ -386,6 +389,7 @@ async function tratarFotoBusca(request, env, deps, cors) {
     fetchImpl: deps.fetchImpl,
     imagemDataUrl: imagem,
     log: deps.log,
+    ctx: deps.ctx,
   });
   if (!visao) {
     return respostaErro(
@@ -462,12 +466,19 @@ export function criarHandler(deps = {}) {
         if (request.method !== "GET") {
           return respostaErro(405, "metodo_nao_permitido", "Método não permitido aqui.", cors.cabecalhos);
         }
+        const gestor = await lerGestor({ env, fetchImpl, log });
         return respostaJson(
           {
             ok: true,
             servico: "catalogo-worker",
             versao: VERSAO,
             configurado: { ...estadoProvedores(env), needCache: needCacheConfigurado(env) },
+            // Gestor de provedores: de onde veio a configuração e a ordem
+            // de texto em vigor (só nomes, nunca chaves).
+            gestor: {
+              fonteConfiguracao: gestor.fonte,
+              ordemTexto: resolverProvedores(gestor.linhas, env, "texto", gestor.usoHoje).map((p) => p.nome),
+            },
           },
           200,
           cors.cabecalhos,

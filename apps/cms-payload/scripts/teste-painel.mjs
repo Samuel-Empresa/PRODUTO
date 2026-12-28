@@ -209,6 +209,24 @@ async function main() {
   const donoDefs = await pedir(donoA.token, 'POST', '/api/globals/definicoes', { textoInicialTitulo: 'hack' })
   ok('gerente NÃO edita definições da plataforma', donoDefs.status === 403, `HTTP ${donoDefs.status}`)
 
+  // Provedores de IA: só admin/equipa; gerente e público sem acesso
+  const provGerente = await pedir(donoA.token, 'GET', '/api/ai-providers')
+  ok('gerente NÃO lê provedores de IA', provGerente.status === 403, `HTTP ${provGerente.status}`)
+  const provPublico = await pedir(null, 'GET', '/api/ai-providers')
+  ok('público NÃO lê provedores de IA', provPublico.status === 403, `HTTP ${provPublico.status}`)
+  const provCriarGerente = await pedir(donoA.token, 'POST', '/api/ai-providers', {
+    nome: 'Intruso', slug: 'groq', funcao: 'texto', prioridade: 1,
+  })
+  ok('gerente NÃO cria provedor de IA', provCriarGerente.status === 403, `HTTP ${provCriarGerente.status}`)
+  const prov = await pedir(admin.token, 'POST', '/api/ai-providers', {
+    nome: `Groq Teste ${marca}`, slug: 'groq', funcao: 'texto', prioridade: 15,
+    ativo: true, timeoutMs: 12000, atrasoCorridaMs: 3000, variavelChave: 'GROQ_API_KEY',
+  })
+  ok('admin cria provedor de IA (sem campo de chave)', prov.status === 201 && prov.json.doc?.variavelChave === 'GROQ_API_KEY', `HTTP ${prov.status}`)
+  const provEditar = await pedir(admin.token, 'PATCH', `/api/ai-providers/${prov.json.doc.id}`, { prioridade: 5 })
+  ok('admin reordena prioridade do provedor', provEditar.status === 200 && provEditar.json.doc.prioridade === 5)
+  await pedir(admin.token, 'DELETE', `/api/ai-providers/${prov.json.doc.id}`)
+
   // Limpeza dos dados de teste (admin apaga produto/negócio/categoria)
   await pedir(admin.token, 'DELETE', `/api/products/${produtoId}`)
   await pedir(admin.token, 'DELETE', `/api/products/${rascunhoId}`)

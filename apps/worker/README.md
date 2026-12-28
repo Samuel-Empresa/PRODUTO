@@ -67,11 +67,17 @@ nunca entra no cache. Acesso PostgREST com `SUPABASE_URL` +
 `SUPABASE_SERVICE_ROLE_KEY` em secrets do Worker (a tabela não tem leitura
 pública); sem configuração ou com erro, segue para a IA como se não existisse.
 
-Fallback de IA: **OpenRouter → Groq → Kafox** (timeout 12 s por provedor;
-429/5xx/401/resposta vazia passam ao seguinte). Se nenhum responder — ou não
-houver chave, ou não houver candidatos — `fonte` passa a `"local"` e o resumo
-é determinístico (`resumoLocal` do pacote de busca). A pessoa recebe sempre
-resposta útil, nunca um erro seco por causa da IA.
+Gestor de provedores (`src/gestor-provedores.js`, ver
+`docs/gestor-provedores.md`): nós somos o provedor da app web. Ordem por
+defeito **Groq → Kafox → OpenRouter** em **corrida com atraso** (o seguinte
+só entra se o anterior não responder em ~3 s ou falhar — sem desperdiçar
+créditos gratuitos), cooldown após 429/5xx/timeout, quota diária conhecida
+respeitada e contabilidade de uso. Registo editável no Payload →
+`ai_providers` no Supabase (migração 0010, por aplicar); sem ela valem os
+defeitos do código. Se nenhum responder — ou não houver chave, ou não houver
+candidatos — `fonte` passa a `"local"` e o resumo é determinístico
+(`resumoLocal` do pacote de busca). A pessoa recebe sempre resposta útil,
+nunca um erro seco por causa da IA.
 
 ### `POST /api/vetorial`
 Proxy do Upstash Vector. Com texto usa `/query-data` (índice com modelo de

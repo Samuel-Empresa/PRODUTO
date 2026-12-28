@@ -1,125 +1,161 @@
-// Provedores de IA (OpenAI-compatíveis) com fallback OpenRouter -> Groq ->
-// Kafox, e proxy da busca vetorial do Upstash.
+// Provedores de IA (OpenAI-compatíveis) através do gestor de provedores
+// (gestor-provedores.js): registo reordenável no Payload/Supabase, corrida
+// com atraso sem desperdiçar créditos, cooldown e contabilidade de uso.
+// Ordem por defeito: Groq -> Kafox -> OpenRouter (texto e visão).
+// Proxy da busca vetorial do Upstash mais abaixo.
 //
-// As chaves vivem SÓ em env/secrets do Worker (wrangler secret put ...).
-// Nunca são devolvidas em respostas, nunca vão para logs, nunca aparecem em
-// mensagens de erro. Nos logs entra apenas provedor + estado HTTP.
+// As chaves vivem SÓ em env/secrets do Worker. Nunca são devolvidas em
+// respostas, nunca vão para logs, nunca aparecem em mensagens de erro.
 
-const TIMEOUT_PADRAO_MS = 12_000;
+import {
+  configuracaoDefeito,
+  executarRota,
+  lerGestor,
+  registarEventoUso,
+  resolverProvedores,
+  PRAZO_TOTAL_TEXTO_MS,
+  PRAZO_TOTAL_VISAO_MS,
+} from "./gestor-provedores.js";
 
-/**
- * Lista ordenada de provedores configurados. Um provedor sem chave (ou, no
- * Kafox, sem modelo definido) é saltado — não é erro.
- * Modelos gratuitos por defeito, todos substituíveis por env:
- *   OPENROUTER_MODEL, GROQ_MODEL, KAFOX_MODEL (+ KAFOX_BASE_URL).
- */
+/** Provedores de texto chamáveis com a configuração por defeito (sync). */
 export function provedoresConfigurados(env = {}) {
-  const lista = [
-    {
-      nome: "openrouter",
-      chave: env.OPENROUTER_API_KEY,
-      url: "https://openrouter.ai/api/v1/chat/completions",
-      modelo: env.OPENROUTER_MODEL || "nvidia/nemotron-3.5-lightning:free",
-      cabecalhosExtra: {
-        // Identificação pedida pelo OpenRouter; sem dados do utilizador.
-        "HTTP-Referer": env.APP_URL || "https://localhost",
-        "X-Title": "Catalogo Conversacional",
-      },
-    },
-    {
-      nome: "groq",
-      chave: env.GROQ_API_KEY,
-      url: "https://api.groq.com/openai/v1/chat/completions",
-      modelo: env.GROQ_MODEL || "qwen/qwen3.8-27b",
-      cabecalhosExtra: {},
-    },
-    {
-      nome: "kafox",
-      chave: env.KAFOX_API_KEY,
-      // Host api.kafox.dev, modelo kafox-free confirmado 2026-12-22;
-      // configurável por env como os outros.
-      // provedor só entra no fallback quando KAFOX_MODEL está definido.
-      url: `${String(env.KAFOX_BASE_URL || "https://api.kafox.dev/v1").replace(/\/$/, "")}/chat/completions`,
-      modelo: env.KAFOX_MODEL || "kafox-free",
-      cabecalhosExtra: {},
-    },
-  ];
-  return lista.filter((p) => typeof p.chave === "string" && p.chave.trim().length > 0 && p.modelo)
-    .map((p) => ({ ...p, chave: p.chave.trim() }));
+  return resolverProvedores(configuracaoDefeito(), env, "texto");
+}
+
+/** Provedores de visão chamáveis com a configuração por defeito (sync). */
+export function provedoresVisao(env = {}) {
+  return resolverProvedores(configuracaoDefeito(), env, "visao");
 }
 
 /** Estado (sem valores) para o /api/saude. */
 export function estadoProvedores(env = {}) {
-  const configurados = new Set(provedoresConfigurados(env).map((p) => p.nome));
+  const texto = new Set(provedoresConfigurados(env).map((p) => p.nome));
   return {
-    openrouter: configurados.has("openrouter"),
-    groq: configurados.has("groq"),
-    kafox: configurados.has("kafox"),
+    groq: texto.has("groq"),
+    kafox: texto.has("kafox"),
+    openrouter: texto.has("openrouter"),
+    cerebras: texto.has("cerebras"),
+    mistral: texto.has("mistral"),
+    cloudflare: texto.has("cloudflare"),
     upstashVector: Boolean(env.UPSTASH_VECTOR_REST_URL && env.UPSTASH_VECTOR_REST_TOKEN),
   };
 }
 
-async function fetchComTimeout(fetchImpl, url, opcoes, timeoutMs) {
+async function fetchComTimeout(fetchImpl, url, opcoes, timeoutMs, signalExterno) {
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), timeoutMs);
+  const aoAbortar = () => controlador.abort();
+  if (signalExterno) {
+    if (signalExterno.aborted) controlador.abort();
+    else signalExterno.addEventListener("abort", aoAbortar, { once: true });
+  }
   try {
     return await fetchImpl(url, { ...opcoes, signal: controlador.signal, redirect: "manual" });
   } finally {
     clearTimeout(temporizador);
+    signalExterno?.removeEventListener?.("abort", aoAbortar);
   }
 }
 
+function retryAfterMs(resposta) {
+  const bruto = resposta.headers?.get?.("retry-after");
+  if (!bruto) return undefined;
+  const segundos = Number(bruto);
+  if (Number.isFinite(segundos)) return Math.max(0, segundos * 1000);
+  const data = Date.parse(bruto);
+  return Number.isFinite(data) ? Math.max(0, data - Date.now()) : undefined;
+}
+
 /**
- * Pede uma resposta de chat ao primeiro provedor que responder.
+ * Uma tentativa a um provedor. Devolve o formato do motor de rota:
+ * { ok:true, valor:{texto,provedor,modelo}, estado } ou
+ * { ok:false, estado?, erroTipo, retryAfterMs? }.
+ */
+async function tentarProvedor({ fetchImpl, provedor, mensagens, temperatura, maxTokens, signal, log, rotuloLog }) {
+  try {
+    const resposta = await fetchComTimeout(
+      fetchImpl,
+      provedor.url,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "user-agent": "Mozilla/5.0 (compatible; PRODUTO/1.0)",
+          authorization: `Bearer ${provedor.chave}`,
+          ...provedor.cabecalhosExtra,
+        },
+        body: JSON.stringify({
+          model: provedor.modelo,
+          messages: mensagens,
+          temperature: temperatura,
+          max_tokens: maxTokens,
+        }),
+      },
+      provedor.timeoutMs,
+      signal,
+    );
+    if (!resposta.ok) {
+      log(`${rotuloLog}_provedor_falhou`, { provedor: provedor.nome, estado: resposta.status });
+      return { ok: false, estado: resposta.status, retryAfterMs: retryAfterMs(resposta) };
+    }
+    const dados = await resposta.json().catch(() => null);
+    const texto = dados?.choices?.[0]?.message?.content?.trim();
+    if (!texto) {
+      log(`${rotuloLog}_resposta_vazia`, { provedor: provedor.nome });
+      return { ok: false, estado: resposta.status, erroTipo: "vazio" };
+    }
+    return {
+      ok: true,
+      estado: resposta.status,
+      valor: { texto, provedor: provedor.nome, modelo: provedor.modelo },
+    };
+  } catch (erro) {
+    const tipo = signal?.aborted
+      ? "cancelado_apos_vitoria"
+      : erro?.name === "AbortError"
+        ? "timeout"
+        : "rede";
+    log(`${rotuloLog}_provedor_erro`, { provedor: provedor.nome, tipo });
+    return { ok: false, erroTipo: tipo };
+  }
+}
+
+async function chamarComGestor({ env, fetchImpl, funcao, mensagens, temperatura, maxTokens, prazoTotalMs, log, ctx, rotuloLog }) {
+  const gestor = await lerGestor({ env, fetchImpl, log });
+  const provedores = resolverProvedores(gestor.linhas, env, funcao, gestor.usoHoje);
+  if (provedores.length === 0) return null;
+  const resultado = await executarRota({
+    provedores,
+    prazoTotalMs,
+    log,
+    aoEvento: (evento) => registarEventoUso({ env, fetchImpl, evento, ctx, log }),
+    executar: (provedor, signal) =>
+      tentarProvedor({ fetchImpl, provedor, mensagens, temperatura, maxTokens, signal, log, rotuloLog }),
+  });
+  return resultado?.valor ?? null;
+}
+
+/**
+ * Pede uma resposta de chat ao gestor de provedores (corrida com atraso).
  * @returns {Promise<{texto:string, provedor:string, modelo:string}|null>}
  *   null quando nenhum provedor está configurado ou todos falham — quem
- *   chama decide o fallback (no MVP: resumo local determinístico).
+ *   chama decide a reserva (resumo local determinístico).
  */
-export async function chamarIA({ env, fetchImpl, mensagens, timeoutMs = TIMEOUT_PADRAO_MS, log = () => {} }) {
-  for (const provedor of provedoresConfigurados(env)) {
-    try {
-      const resposta = await fetchComTimeout(
-        fetchImpl,
-        provedor.url,
-        {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "user-agent": "Mozilla/5.0 (compatible; PRODUTO/1.0)",
-            authorization: `Bearer ${provedor.chave}`,
-            ...provedor.cabecalhosExtra,
-          },
-          body: JSON.stringify({
-            model: provedor.modelo,
-            messages: mensagens,
-            temperature: 0.3,
-            // Resumo curto estruturado: teto baixo = resposta mais rápida
-            // nos modelos gratuitos (2000 fazia a IA demorar ~1 min).
-            max_tokens: 700,
-          }),
-        },
-        timeoutMs,
-      );
-      if (!resposta.ok) {
-        log("ia_provedor_falhou", { provedor: provedor.nome, estado: resposta.status });
-        continue; // 401/403/429/5xx: tenta o próximo, sem expor detalhes
-      }
-      const dados = await resposta.json().catch(() => null);
-      const texto = dados?.choices?.[0]?.message?.content?.trim();
-      if (!texto) {
-        log("ia_resposta_vazia", { provedor: provedor.nome });
-        continue;
-      }
-      return { texto, provedor: provedor.nome, modelo: provedor.modelo };
-    } catch (erro) {
-      log("ia_provedor_erro", {
-        provedor: provedor.nome,
-        tipo: erro?.name === "AbortError" ? "timeout" : "rede",
-      });
-      continue;
-    }
-  }
-  return null;
+export async function chamarIA({ env, fetchImpl, mensagens, log = () => {}, ctx }) {
+  return chamarComGestor({
+    env,
+    fetchImpl,
+    funcao: "texto",
+    mensagens,
+    temperatura: 0.3,
+    // Resumo curto estruturado: teto baixo = resposta mais rápida
+    // nos modelos gratuitos (2000 fazia a IA demorar ~1 min).
+    maxTokens: 700,
+    prazoTotalMs: PRAZO_TOTAL_TEXTO_MS,
+    log,
+    ctx,
+    rotuloLog: "ia",
+  });
 }
 
 /**
@@ -182,7 +218,7 @@ export function resumoIaValido(resumo, precosValidos) {
  * /query. Devolve resultados normalizados, sem o vetor de cada item.
  * Lança Error com `codigo` para o handler traduzir em erro simples em PT.
  */
-export async function consultarUpstash({ env, fetchImpl, texto, vetor, topK, filtro, namespace, timeoutMs = TIMEOUT_PADRAO_MS, log = () => {} }) {
+export async function consultarUpstash({ env, fetchImpl, texto, vetor, topK, filtro, namespace, timeoutMs = 12_000, log = () => {} }) {
   const base = String(env.UPSTASH_VECTOR_REST_URL || "").replace(/\/$/, "");
   const token = env.UPSTASH_VECTOR_REST_TOKEN;
   if (!base || !token) {
@@ -235,50 +271,16 @@ export async function consultarUpstash({ env, fetchImpl, texto, vetor, topK, fil
 }
 
 // ---------------------------------------------------------------------------
-// Visão (pesquisa por foto) — modelos gratuitos com entrada de imagem,
-// confirmados 2026-12-28. Ordem: Groq (já ligado, teto baixo) -> Kafox
-// (5M tokens/dia free) -> OpenRouter :free (50/dia). Todos substituíveis
-// por env: GROQ_VISION_MODEL, KAFOX_VISION_MODEL, OPENROUTER_VISION_MODEL.
-// A foto vai em data URL e nunca é guardada nem registada em log.
+// Visão (pesquisa por foto) — mesma rota do gestor, função "visao".
+// Ordem por defeito Groq -> Kafox -> OpenRouter, corrida com atraso.
+// A foto vai em data URL e nunca é guardada nem registada em log/evento.
 // ---------------------------------------------------------------------------
-
-export function provedoresVisao(env = {}) {
-  const lista = [
-    {
-      nome: "groq",
-      chave: env.GROQ_API_KEY,
-      url: "https://api.groq.com/openai/v1/chat/completions",
-      modelo: env.GROQ_VISION_MODEL || env.GROQ_MODEL || "qwen/qwen3.8-27b",
-      cabecalhosExtra: {},
-    },
-    {
-      nome: "kafox",
-      chave: env.KAFOX_API_KEY,
-      url: `${String(env.KAFOX_BASE_URL || "https://api.kafox.dev/v1").replace(/\/$/, "")}/chat/completions`,
-      modelo: env.KAFOX_VISION_MODEL || "qwen/qwen3.8-27b (free)",
-      cabecalhosExtra: {},
-    },
-    {
-      nome: "openrouter",
-      chave: env.OPENROUTER_API_KEY,
-      url: "https://openrouter.ai/api/v1/chat/completions",
-      modelo: env.OPENROUTER_VISION_MODEL || "google/gemma-4-31b-it:free",
-      cabecalhosExtra: {
-        "HTTP-Referer": env.APP_URL || "https://localhost",
-        "X-Title": "Catalogo Conversacional",
-      },
-    },
-  ];
-  return lista
-    .filter((p) => typeof p.chave === "string" && p.chave.trim().length > 0 && p.modelo)
-    .map((p) => ({ ...p, chave: p.chave.trim() }));
-}
 
 /**
  * Identifica o produto de uma foto (data URL validada por quem chama).
  * @returns {Promise<{texto:string, provedor:string, modelo:string}|null>}
  */
-export async function chamarVisao({ env, fetchImpl, imagemDataUrl, timeoutMs = 25_000, log = () => {} }) {
+export async function chamarVisao({ env, fetchImpl, imagemDataUrl, log = () => {}, ctx }) {
   const mensagens = [
     {
       role: "system",
@@ -295,48 +297,18 @@ export async function chamarVisao({ env, fetchImpl, imagemDataUrl, timeoutMs = 2
       ],
     },
   ];
-  for (const provedor of provedoresVisao(env)) {
-    try {
-      const resposta = await fetchComTimeout(
-        fetchImpl,
-        provedor.url,
-        {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "user-agent": "Mozilla/5.0 (compatible; PRODUTO/1.0)",
-            authorization: `Bearer ${provedor.chave}`,
-            ...provedor.cabecalhosExtra,
-          },
-          body: JSON.stringify({
-            model: provedor.modelo,
-            messages: mensagens,
-            temperature: 0.1,
-            max_tokens: 300,
-          }),
-        },
-        timeoutMs,
-      );
-      if (!resposta.ok) {
-        log("visao_provedor_falhou", { provedor: provedor.nome, estado: resposta.status });
-        continue;
-      }
-      const dados = await resposta.json().catch(() => null);
-      const texto = dados?.choices?.[0]?.message?.content?.trim();
-      if (!texto) {
-        log("visao_resposta_vazia", { provedor: provedor.nome });
-        continue;
-      }
-      return { texto, provedor: provedor.nome, modelo: provedor.modelo };
-    } catch (erro) {
-      log("visao_provedor_erro", {
-        provedor: provedor.nome,
-        tipo: erro?.name === "AbortError" ? "timeout" : "rede",
-      });
-      continue;
-    }
-  }
-  return null;
+  return chamarComGestor({
+    env,
+    fetchImpl,
+    funcao: "visao",
+    mensagens,
+    temperatura: 0.1,
+    maxTokens: 300,
+    prazoTotalMs: PRAZO_TOTAL_VISAO_MS,
+    log,
+    ctx,
+    rotuloLog: "visao",
+  });
 }
 
 /** Extrai {termo, descricao} da resposta de visão. Nunca rebenta. */

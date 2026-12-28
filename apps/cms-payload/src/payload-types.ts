@@ -72,6 +72,7 @@ export interface Config {
     media: Media;
     categories: Category;
     plans: Plan;
+    'ai-providers': AiProvider;
     pages: Page;
     users: User;
     'payload-kv': PayloadKv;
@@ -86,6 +87,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     plans: PlansSelect<false> | PlansSelect<true>;
+    'ai-providers': AiProvidersSelect<false> | AiProvidersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -152,6 +154,10 @@ export interface Business {
    * Foto principal do negócio (frente da loja, prateleiras…).
    */
   fotoCapa?: (number | null) | Media;
+  /**
+   * Link do vídeo da loja. Só YouTube ou Vimeo aparecem na plataforma.
+   */
+  videoUrl?: string | null;
   galeria?: (number | Media)[] | null;
   categoria?: (number | null) | Category;
   /**
@@ -421,6 +427,43 @@ export interface Product {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Fornecedores de IA atrás do nosso Worker. Ordem por prioridade; o seguinte só entra se o anterior demorar (corrida com atraso) ou falhar. Chaves ficam só no Worker — aqui vai apenas o nome da variável.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-providers".
+ */
+export interface AiProvider {
+  id: number;
+  nome: string;
+  /**
+   * Tem de ser um slug conhecido do Worker: groq, kafox, openrouter, cerebras, mistral, cloudflare, upstash. Slug desconhecido é ignorado pelo Worker.
+   */
+  slug: string;
+  funcao: 'texto' | 'visao' | 'embeddings';
+  /**
+   * Vazio = modelo definido no Worker (env/defeito do código). Preencher aqui passa a mandar.
+   */
+  modelo?: string | null;
+  prioridade: number;
+  ativo?: boolean | null;
+  timeoutMs?: number | null;
+  /**
+   * Quanto esperar por este provedor antes de deixar o seguinte entrar. 3000 = equilíbrio entre velocidade e não desperdiçar créditos gratuitos.
+   */
+  atrasoCorridaMs?: number | null;
+  /**
+   * Só preencher com limite confirmado (ex.: OpenRouter :free = 50). Vazio = desconhecida; nunca inventar.
+   */
+  quotaDiaria?: number | null;
+  /**
+   * Ex.: GROQ_API_KEY. Nunca colar aqui o valor da chave.
+   */
+  variavelChave?: string | null;
+  notas?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Textos do site: termos, privacidade, ajuda, sobre a plataforma.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -497,6 +540,10 @@ export interface PayloadLockedDocument {
         value: number | Plan;
       } | null)
     | ({
+        relationTo: 'ai-providers';
+        value: number | AiProvider;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -555,6 +602,7 @@ export interface BusinessesSelect<T extends boolean = true> {
   slug?: T;
   descricao?: T;
   fotoCapa?: T;
+  videoUrl?: T;
   galeria?: T;
   categoria?: T;
   whatsapp?: T;
@@ -672,6 +720,25 @@ export interface PlansSelect<T extends boolean = true> {
   destaqueNaBusca?: T;
   ordem?: T;
   ativo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-providers_select".
+ */
+export interface AiProvidersSelect<T extends boolean = true> {
+  nome?: T;
+  slug?: T;
+  funcao?: T;
+  modelo?: T;
+  prioridade?: T;
+  ativo?: T;
+  timeoutMs?: T;
+  atrasoCorridaMs?: T;
+  quotaDiaria?: T;
+  variavelChave?: T;
+  notas?: T;
   updatedAt?: T;
   createdAt?: T;
 }

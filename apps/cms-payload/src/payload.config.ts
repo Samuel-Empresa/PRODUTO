@@ -8,6 +8,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { AiProviders } from './collections/AiProviders'
 import { Businesses } from './collections/Businesses'
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
@@ -59,7 +60,7 @@ export default buildConfig({
     fallbackLanguage: 'pt',
     supportedLanguages: { pt },
   },
-  collections: [Businesses, Products, Media, Categories, Plans, Pages, Users],
+  collections: [Businesses, Products, Media, Categories, Plans, AiProviders, Pages, Users],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

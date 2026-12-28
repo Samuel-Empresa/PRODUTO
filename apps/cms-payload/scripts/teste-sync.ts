@@ -12,6 +12,12 @@ import {
   mapearNegocio,
   mapearProduto,
 } from '../src/lib/sync-supabase'
+import {
+  enviarProvedorParaSupabase,
+  lerSaudeGestor,
+  mapearProvedor,
+  resumirSaude,
+} from '../src/lib/sync-provedores'
 
 let passaram = 0
 const ok = (nome: string) => {
@@ -100,6 +106,59 @@ async function main() {
   const desativado = await desativarNoSupabase('products', undefined, { log: () => {} })
   assert.equal(desativado.ok, true)
   ok('desativar sem supabaseId é no-op seguro')
+
+  // --- Gestor de provedores de IA ---
+  const provedor = mapearProvedor({
+    nome: 'Groq', slug: 'groq', funcao: 'texto', prioridade: 10, ativo: true,
+    timeoutMs: 12000, atrasoCorridaMs: 3000, variavelChave: 'GROQ_API_KEY',
+  })
+  assert.equal(provedor.variavel_chave, 'GROQ_API_KEY')
+  assert.equal(provedor.quota_diaria, null)
+  assert.ok(!JSON.stringify(provedor).includes('chave-'))
+  ok('mapearProvedor: só nome da variável, nunca valor de chave')
+
+  const pedidosProv: Array<{ url: string; init: RequestInit }> = []
+  const syncProv = await enviarProvedorParaSupabase(
+    { nome: 'OpenRouter', slug: 'openrouter', funcao: 'texto', prioridade: 30, ativo: true, quotaDiaria: 50, variavelChave: 'OPENROUTER_API_KEY' },
+    {
+      supabaseUrl: 'https://exemplo.supabase.co',
+      serviceRoleKey: 'chave-falsa-de-teste',
+      fetchFn: (async (url: string, init: RequestInit) => {
+        pedidosProv.push({ url, init })
+        return new Response(null, { status: 201 })
+      }) as typeof fetch,
+    },
+  )
+  assert.equal(syncProv.ok, true)
+  assert.match(pedidosProv[0].url, /ai_providers\?on_conflict=slug,funcao/)
+  assert.equal(JSON.parse(String(pedidosProv[0].init.body)).quota_diaria, 50)
+  ok('sync provedor: upsert por slug+funcao no Supabase')
+
+  const saude = resumirSaude(
+    [{ slug: 'openrouter', nome: 'OpenRouter', funcao: 'texto', ativo: true, prioridade: 30, timeoutMs: 12000, atrasoCorridaMs: 3000, quotaDiaria: 50 }],
+    [
+      { provedor: 'openrouter', funcao: 'texto', sucesso: true, latencia_ms: 1000 },
+      { provedor: 'openrouter', funcao: 'texto', sucesso: true, latencia_ms: 3000 },
+      { provedor: 'openrouter', funcao: 'texto', sucesso: false, erro_tipo: 'http_429', estado_http: 429 },
+      { provedor: 'openrouter', funcao: 'texto', sucesso: false, erro_tipo: 'cancelado_apos_vitoria' },
+      { provedor: 'groq', funcao: 'texto', sucesso: true, latencia_ms: 500 },
+    ],
+  )
+  assert.equal(saude[0].pedidosHoje, 4)
+  assert.equal(saude[0].sucessos, 2)
+  assert.equal(saude[0].falhas, 1) // cancelado não é falha do provedor
+  assert.equal(saude[0].latenciaMediaMs, 2000)
+  assert.equal(saude[0].quotaRestante, 46)
+  ok('resumirSaude: pedidos/sucessos/falhas/latência/quota restante')
+
+  const semMigracao = await lerSaudeGestor({
+    supabaseUrl: 'https://exemplo.supabase.co',
+    serviceRoleKey: 'chave-falsa-de-teste',
+    fetchFn: (async () => new Response('{}', { status: 404 })) as typeof fetch,
+  })
+  assert.equal(semMigracao.disponivel, false)
+  assert.match(semMigracao.motivo ?? '', /0010/)
+  ok('saúde sem migração 0010: indisponível honesto, sem números inventados')
 
   console.log(`\n${passaram}/${passaram} testes de sync passaram`)
 }
