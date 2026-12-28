@@ -110,3 +110,28 @@ test("UI vidro+vídeo fundo: superfícies, véu, fallbacks, inicial mínima", ()
   }
   assert.ok(!index.includes("Pesquisar por foto (ainda não disponível)"));
 });
+
+test("vidro 2 achatado: sem pílulas duplicadas, pesquisa é a única pílula-herói", () => {
+  const css = readFileSync(new URL("../src/styles/global.css", import.meta.url), "utf8");
+  const index = readFileSync(new URL("../src/pages/index.astro", import.meta.url), "utf8");
+  const achatado = css.slice(css.indexOf("VIDRO 2"));
+  assert.ok(achatado.length > 0, "secção VIDRO 2 existe");
+  // barra superior sem contentor
+  assert.match(achatado, /\.topo-barra\{[^}]*background:none/);
+  assert.match(achatado, /\.topo-barra\{[^}]*border-radius:0/);
+  // abas simples com divisória, sem forma de cartão
+  assert.match(achatado, /\.separadores\{[^}]*border-radius:0/);
+  assert.match(achatado, /\.separadores\{[^}]*border-bottom:1px solid var\(--borda\)/);
+  assert.match(achatado, /\.separadores\{[^}]*box-shadow:none/);
+  // Ouvir dentro do bloco da resposta, sem contentor próprio
+  assert.ok(index.includes('id="ouvir-slot-visao"'));
+  assert.ok(index.includes('id="ouvir-slot-modo"'));
+  assert.ok(index.indexOf('id="btn-ouvir"') > index.indexOf('id="visao-ia"'),
+    "btn-ouvir vive dentro da Visão IA, não solto entre pesquisa e abas");
+  assert.match(achatado, /\.btn-ouvir\{[^}]*background:none/);
+  // secções e resultados achatados; vidro fica em cartões genuínos/flutuantes
+  assert.match(achatado, /\.res-item\{[^}]*background:none/);
+  assert.match(achatado, /\.rodape-minimo nav\{[^}]*background:none/);
+  assert.match(css, /\.linha-busca\{border-radius:999px\}/);
+  assert.match(css, /\.menu-avatar\{/);
+});

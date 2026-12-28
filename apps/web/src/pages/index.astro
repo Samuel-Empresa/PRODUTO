@@ -86,7 +86,6 @@ import { jsonLdPlataforma } from '../lib/seo';
   <main class="conteudo" id="conteudo" tabindex="-1">
     <p class="resumo" id="resumo" aria-live="polite"></p>
     <p class="resumo-detalhe" id="resumo-detalhe"></p>
-    <button type="button" class="btn-ouvir" id="btn-ouvir" hidden>Ouvir a resposta</button>
     <nav class="separadores" id="separadores" aria-label="Tipos de resultado" hidden>
       <button type="button" data-sep="ia">✦ Modo IA</button>
       <button type="button" data-sep="todos" class="ativo" aria-current="page">Todos</button>
@@ -96,11 +95,19 @@ import { jsonLdPlataforma } from '../lib/seo';
       <button type="button" data-sep="videos">Vídeos</button>
     </nav>
     <section class="modo-ia" id="modo-ia" hidden aria-label="Modo IA">
-      <p class="visao-rotulo">✦ Modo IA</p>
+      <div class="visao-topo">
+        <p class="visao-rotulo">✦ Modo IA</p>
+        <span class="ouvir-slot" id="ouvir-slot-modo"></span>
+      </div>
       <div id="modo-ia-corpo" aria-live="polite"></div>
     </section>
     <section class="visao-ia" id="visao-ia" hidden aria-label="Visão geral da IA">
-      <p class="visao-rotulo">✦ Visão geral IA</p>
+      <div class="visao-topo">
+        <p class="visao-rotulo">✦ Visão geral IA</p>
+        <span class="ouvir-slot" id="ouvir-slot-visao">
+          <button type="button" class="btn-ouvir" id="btn-ouvir" hidden aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><span id="ouvir-rotulo">Ouvir</span></button>
+        </span>
+      </div>
       <h2 class="visao-titulo" id="visao-titulo"></h2>
       <div class="visao-imagem" id="visao-imagem"></div>
       <p class="visao-texto" id="visao-texto"></p>
@@ -317,6 +324,10 @@ import { jsonLdPlataforma } from '../lib/seo';
         else x.removeAttribute('aria-current');
       });
       const tem = ultimosResultados.length > 0;
+      // "Ouvir" vive dentro do bloco da resposta (Visão IA ou Modo IA),
+      // nunca como pílula solta entre a pesquisa e as abas.
+      document.getElementById(sep === 'ia' ? 'ouvir-slot-modo' : 'ouvir-slot-visao')
+        ?.appendChild(btnOuvir);
       modoIa.hidden = sep !== 'ia';
       visaoIa.hidden = !(sep === 'todos') || !tem;
       listaRes.hidden = !['todos', 'negocios'].includes(sep);
@@ -694,8 +705,10 @@ import { jsonLdPlataforma } from '../lib/seo';
     // ---- Ouvir / parar a resposta ----
     let aFalar = false;
     function sincronizarOuvir() {
-      btnOuvir.textContent = aFalar ? 'Parar de ouvir' : 'Ouvir a resposta';
+      const rotulo = document.getElementById('ouvir-rotulo');
+      if (rotulo) rotulo.textContent = aFalar ? 'Parar' : 'Ouvir';
       btnOuvir.setAttribute('aria-pressed', String(aFalar));
+      btnOuvir.setAttribute('aria-label', aFalar ? 'Parar de ouvir a resposta' : 'Ouvir a resposta');
     }
     btnOuvir.addEventListener('click', () => {
       if (!('speechSynthesis' in window)) return;

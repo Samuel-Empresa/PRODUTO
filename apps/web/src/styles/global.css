@@ -737,3 +737,138 @@ body.pesquisando .linha-busca{margin-top:10px}
 .grelha>*{min-width:0}
 .imagem-abrir{overflow:hidden}
 body.pesquisando .vazio a,body.pesquisando .rodape a{color:var(--link-azul)}
+
+/* ===== VIDRO 2: achatar (Samuel, 2026-12-28) =====
+   Formato/reflexos/transparência aprovados, mas pílulas e cartões de
+   vidro estavam duplicados/empilhados e perderam estética (pareciam
+   cards de pesquisa). Regra: UM nível de vidro por bloco; a barra de
+   pesquisa é a única pílula-herói. Vidro fica nas camadas flutuantes
+   (menu, sugestões, diálogos) e nos cartões genuínos (negócio/
+   produto com capa). O resto separa-se por espaço e divisória fina,
+   como nas capturas de resultados de referência. */
+:root{--veu-abas:rgba(233,238,246,.72)}
+@media (prefers-color-scheme:dark){:root{--veu-abas:rgba(32,33,36,.72)}}
+html[data-tema='claro']{--veu-abas:rgba(233,238,246,.72)}
+html[data-tema='escuro'],body.pesquisando{--veu-abas:rgba(32,33,36,.78)}
+/* 1) barra superior: sem contentor — ícones flutuam sobre o fundo */
+.topo-barra{
+  position:static;background:none;border:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  border-radius:0;padding:2px 0;
+}
+.topo-icone,.topo-tema{width:44px;height:44px}
+.topo-icone:hover,.topo-tema:hover{background:rgba(128,134,139,.16)}
+body.pesquisando .hero{padding-top:10px}
+body.pesquisando .linha-busca{margin-top:6px}
+/* 2) abas: separadores simples, sublinhado na ativa, divisória fina;
+   sticky só com véu translúcido discreto para legibilidade ao rolar */
+.separadores{
+  position:sticky;top:0;z-index:15;border-radius:0;
+  margin:6px -16px 0;padding:0 16px;
+  background:var(--veu-abas);
+  border:0;border-bottom:1px solid var(--borda);
+  -webkit-backdrop-filter:blur(12px) saturate(140%);
+  backdrop-filter:blur(12px) saturate(140%);
+  box-shadow:none;gap:24px;
+}
+.separadores button{padding:13px 2px 11px}
+@media (prefers-reduced-transparency:reduce){
+  .separadores{background:var(--fundo);
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  body.pesquisando .separadores{background:#202124}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .separadores{background:var(--fundo)}
+  body.pesquisando .separadores{background:#202124}
+}
+/* 3) "Ouvir": ação discreta dentro do bloco da resposta, sem contentor */
+.visao-topo{
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+}
+.visao-topo .visao-rotulo{margin:0}
+.btn-ouvir{
+  display:inline-flex;align-items:center;gap:7px;min-height:44px;
+  border:0;background:none;box-shadow:none;border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  color:var(--link-azul);font-weight:600;font-size:15px;
+  padding:8px 2px;margin:0;cursor:pointer;
+}
+.btn-ouvir:hover{text-decoration:underline}
+.btn-ouvir[aria-pressed='true']{color:var(--texto)}
+/* 4) secções de resultados sem cartão: espaço + divisória, sem vidro */
+.visao-ia,.modo-ia,.perguntas,.relacionadas,.grelha-sec,.videos-sec,
+.assistente{
+  background:none;border:0;box-shadow:none;border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  padding:20px 2px 6px;margin-top:6px;
+}
+.perguntas,.relacionadas,.grelha-sec,.videos-sec,.assistente{
+  border-top:8px solid rgba(128,128,128,.14);margin-top:18px;
+}
+.assistente{padding-bottom:20px}
+/* cada resultado é uma linha da lista, não um cartão de vidro */
+.res-item{
+  background:none;border:0;box-shadow:none;border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  padding:20px 2px;margin-top:0;
+  border-bottom:8px solid rgba(128,128,128,.14);
+}
+.lista-resultados .feed{margin-top:14px}
+/* rodapé da inicial: ligações simples, sem pílula */
+.rodape-minimo nav{
+  background:none;border:0;box-shadow:none;border-radius:0;padding:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+/* ações secundárias dentro de cartões: contorno/texto, sem vidro */
+.acao-local,.acao-copiar{
+  background:none;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  border:1px solid var(--borda);color:var(--texto);
+}
+.acao-partilhar{
+  width:auto;min-height:44px;border:0;background:none;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;
+  color:var(--link-azul);font-weight:600;padding:8px 2px;
+}
+body.pesquisando .acao-partilhar{color:var(--link-azul)}
+/* seguimentos do Modo IA: linhas com divisória, como as relacionadas */
+.seguimentos{display:grid;gap:0;margin-top:4px}
+.seguimentos button{
+  background:none;border:0;border-bottom:1px solid var(--borda);
+  box-shadow:none;border-radius:0;text-align:left;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  color:var(--texto);font-size:16px;padding:14px 2px;min-height:52px;
+}
+/* ordenar: select simples com sublinhado, sem pílula de vidro */
+.ordenar select{
+  background:none;box-shadow:none;border:0;border-radius:0;
+  border-bottom:1px solid var(--borda);color:var(--texto);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  min-height:44px;padding:6px 2px;
+}
+/* avisos/estados vazios: texto simples, sem cartão */
+.estado-foto{
+  background:none;border:0;border-left:3px solid var(--aviso-borda);
+  box-shadow:none;border-radius:0;padding:6px 12px;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  color:var(--texto-suave);
+}
+.vazio{
+  background:none;border:0;border-radius:0;padding:26px 8px;
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;
+}
+/* página do negócio: info em linhas, capa sem moldura de vidro */
+.info-lista{gap:0}
+.info-lista li{
+  background:none;border:0;border-bottom:1px solid var(--borda);
+  border-radius:0;box-shadow:none;padding:12px 2px;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.negocio-hero .capa-wrap{
+  border:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.atalhos{
+  background:none;border:0;box-shadow:none;border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
