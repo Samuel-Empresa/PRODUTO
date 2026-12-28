@@ -6,6 +6,10 @@ KAFOX_API_KEY=
 KAFOX_MODEL=
 UPSTASH_VECTOR_REST_URL=
 UPSTASH_VECTOR_REST_TOKEN=
-# Cache de necessidades (need_cache): service_role SÓ no Worker, nunca no browser.
+# Cache de necessidades (need_cache) + contas da assistente Samantha:
+# service_role SÓ no Worker, nunca no browser nem na app.
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
+# Quota diária da assistente por utilizador (não é segredo; em produção
+# vive em [vars] do wrangler.toml).
+ASSISTENTE_QUOTA_DIARIA_DEFEITO=30

@@ -89,9 +89,71 @@ Resposta: `{ "ok": true, "resultados": [{ "id", "score", "metadata", "data" }] }
 (o vetor de cada item não é devolvido). Sem configuração: `503` com mensagem
 simples em português.
 
+### `POST /api/assistente/chat` e `GET /api/assistente/estado`
+Backend da ligação Samantha ↔ plataforma para a app instalada
+(baixar, instalar e conversar, sem chaves para a pessoa; ligar a conta
+ChatGPT/Gemini própria é opcional e não passa por aqui). Ambas exigem
+sessão Supabase Auth: `Authorization: Bearer <token da sessão>` — o
+Worker valida o token em `GET {SUPABASE_URL}/auth/v1/user` com a
+service_role só do lado do Worker. Sem token/token inválido → `401`;
+sem `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` no Worker → `503`
+("a conta ainda não está ligada"). Token e conversa nunca vão para
+logs nem para a base de dados.
+
+Chat — pedido:
+```json
+{
+  "mensagens": [
+    { "role": "user", "content": "Ajuda-me a planear o dia." }
+  ],
+  "nomeAssistente": "Samantha",
+  "tom": "natural"
+}
+```
+`mensagens`: 1–20 itens `user`/`assistant`, cada um ≤ 4000 caracteres,
+a última tem de ser `user`; papel `system` do cliente é recusado (o
+system prompt é nosso: nome variável saneado, português simples, tom
+por lista branca `natural|direto|caloroso|formal|divertido|calmo` e
+limites honestos — este chat conversa/ajuda, não executa ações no
+aparelho; isso é a app instalada/Pi). `nomeAssistente`/`tom` são
+opcionais: sem eles vale o perfil guardado, sem perfil os defeitos.
+Resposta:
+```json
+{ "ok": true, "resposta": "…", "provedor": "groq", "modelo": "…",
+  "quota": { "limite": 30, "usadas": 3, "restantes": 27, "fonteQuota": "supabase" } }
+```
+A IA vem do gestor de provedores (Groq → Kafox → OpenRouter em corrida
+com atraso). Nenhum provedor responde → `502` honesto, sem resposta
+inventada. Quota por utilizador/dia (dia de Luanda): defeito
+`ASSISTENTE_QUOTA_DIARIA_DEFEITO` (30), sobreponível por utilizador em
+`assistant_profiles.quota_diaria`; uso contado dos sucessos em
+`assistant_usage_events` (só utilizador/provedor/modelo/sucesso/
+latência, sem conteúdo). Quota esgotada → `429` com `quota.restantes:
+0`, sem chamar a IA. **Sem a migração 0011 aplicada** (ou Supabase em
+baixo), a quota cai para contador em memória do isolate + limite do
+env e `quota.fonteQuota` passa a `"memoria"` — a app deve mostrar a
+quota como aproximada nesse caso.
+
+Estado — resposta:
+```json
+{ "ok": true,
+  "utilizador": { "id": "…", "email": "…" },
+  "perfil": { "nomeAssistente": "Samantha", "tom": "natural", "plano": "gratis" },
+  "quota": { "limite": 30, "usadas": 7, "restantes": 23, "fonteQuota": "supabase" },
+  "ordemProvedores": ["groq", "kafox", "openrouter"] }
+```
+(`perfil.plano` é `null` enquanto a 0011 não estiver aplicada.)
+
+> **Por ir ao ar (aguarda aprovação de Samuel em lote):** aplicar a
+> migração `supabase/migrations/0011_assistente_contas.sql` (pronta,
+> não aplicada) e fazer deploy deste Worker com as origens Tauri
+> (`tauri://localhost`, `http://tauri.localhost`) já no
+> `ALLOWED_ORIGINS` do `wrangler.toml`. Até lá, nada disto está no ar.
+
 ### Erros
 Sempre `{ "ok": false, "erro": { "codigo": "…", "mensagem": "…" } }`, em
-português simples, sem detalhes internos.
+português simples, sem detalhes internos. (Os `429`/`502` da assistente
+juntam ainda o objeto `quota`.)
 
 ## Configuração
 
@@ -102,10 +164,14 @@ Local: copiar `.dev.vars.example` para `.dev.vars` (está no `.gitignore`).
 
 Variáveis não secretas em `wrangler.toml` `[vars]`:
 `ALLOWED_ORIGINS` (CORS; defeito só `localhost:4321` — pôr o domínio real do
-Pages antes de lançar), `RATE_LIMIT_POR_MINUTO` (defeito 100, como em
-`seguranca_plataforma.md`), `CACHE_TTL_SEGUNDOS` (300),
+Pages antes de lançar; já inclui as origens Tauri da app da assistente),
+`RATE_LIMIT_POR_MINUTO` (defeito 100, como em
+`seguranca_plataforma.md`), `ASSISTENTE_QUOTA_DIARIA_DEFEITO` (defeito 30
+mensagens/dia por utilizador), `CACHE_TTL_SEGUNDOS` (300),
 `CACHE_VETORIAL_TTL_SEGUNDOS` (60), `OPENROUTER_MODEL`, `GROQ_MODEL`,
 `KAFOX_MODEL` (defeito `kafox-free`, confirmado 2026-12-22) + `KAFOX_BASE_URL`.
+Segredos da assistente: os mesmos `SUPABASE_URL` +
+`SUPABASE_SERVICE_ROLE_KEY` do need_cache/gestor (já no Worker).
 
 ## Segurança e limites conhecidos
 
@@ -124,9 +190,10 @@ Pages antes de lançar), `RATE_LIMIT_POR_MINUTO` (defeito 100, como em
   distância dos resultados, por isso mudanças de preço invalidam naturalmente.
   Cabeçalho `x-cache: HIT|MISS` para depurar.
 - Logs: só evento + provedor/estado/rota. Sem chaves, sem pergunta, sem IP.
-- Sem autenticação neste MVP (busca pública anónima, como definido); o rate
-  limit + CORS são a barreira. Se surgirem funções pagas/IA premium, exigem
-  auth antes deste Worker.
+- Busca pública anónima (como definido): rate limit + CORS são a barreira.
+  O chat da assistente (`/api/assistente/*`) exige sessão Supabase Auth
+  validada no Worker e tem quota diária por utilizador; CORS permite o
+  cabeçalho `authorization` só nas origens da lista (inclui Tauri).
 
 ## Testes e desenvolvimento
 

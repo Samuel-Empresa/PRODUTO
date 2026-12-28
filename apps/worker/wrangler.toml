@@ -8,8 +8,14 @@ workers_dev = true
 # Variáveis NÃO secretas. Ajustar ALLOWED_ORIGINS para o domínio real do
 # frontend (Cloudflare Pages) antes de lançar; sem ela só localhost:4321 passa.
 [vars]
-ALLOWED_ORIGINS = "https://produto-preview.pages.dev,http://localhost:4321"
+# Inclui as origens da app instalada Tauri (Samantha): tauri://localhost
+# (macOS/Linux) e http://tauri.localhost (Windows).
+ALLOWED_ORIGINS = "https://produto-preview.pages.dev,http://localhost:4321,tauri://localhost,http://tauri.localhost"
 RATE_LIMIT_POR_MINUTO = "100"
+# Quota diária de mensagens da assistente por utilizador (plano gratuito,
+# quotas gratuitas dos provedores). assistant_profiles.quota_diaria
+# (migração 0011) pode sobrepor por utilizador quando aplicada.
+ASSISTENTE_QUOTA_DIARIA_DEFEITO = "30"
 CACHE_TTL_SEGUNDOS = "300"
 CACHE_VETORIAL_TTL_SEGUNDOS = "60"
 NEED_CACHE_TTL_SEGUNDOS = "0"  # como está no painel (0 desliga a cache de necessidades)

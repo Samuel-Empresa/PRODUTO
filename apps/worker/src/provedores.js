@@ -141,16 +141,32 @@ async function chamarComGestor({ env, fetchImpl, funcao, mensagens, temperatura,
  *   null quando nenhum provedor está configurado ou todos falham — quem
  *   chama decide a reserva (resumo local determinístico).
  */
-export async function chamarIA({ env, fetchImpl, mensagens, log = () => {}, ctx }) {
+export async function chamarIA({
+  env,
+  fetchImpl,
+  mensagens,
+  log = () => {},
+  ctx,
+  // Opções de quem chama (ex.: chat da assistente pede mais margem);
+  // defeitos são os do resumo da busca, para não partir quem já usa.
+  temperatura = 0.3,
+  maxTokens = 700,
+}) {
+  const temperaturaSegura =
+    typeof temperatura === "number" && Number.isFinite(temperatura)
+      ? Math.min(2, Math.max(0, temperatura))
+      : 0.3;
+  const maxTokensSeguro =
+    Number.isInteger(maxTokens) && maxTokens > 0 ? Math.min(4_000, maxTokens) : 700;
   return chamarComGestor({
     env,
     fetchImpl,
     funcao: "texto",
     mensagens,
-    temperatura: 0.3,
+    temperatura: temperaturaSegura,
     // Resumo curto estruturado: teto baixo = resposta mais rápida
     // nos modelos gratuitos (2000 fazia a IA demorar ~1 min).
-    maxTokens: 700,
+    maxTokens: maxTokensSeguro,
     prazoTotalMs: PRAZO_TOTAL_TEXTO_MS,
     log,
     ctx,

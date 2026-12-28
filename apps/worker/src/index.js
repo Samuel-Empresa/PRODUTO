@@ -14,6 +14,11 @@
 //   POST /api/foto-busca foto (data URL comprimida) -> termo do produto
 //                        identificado por IA de visão gratuita; a foto
 //                        nunca é guardada nem registada
+//   POST /api/assistente/chat   chat da Samantha para a app instalada
+//                        (autenticado: Bearer do Supabase Auth; quota
+//                        diária por utilizador — ver assistente.js)
+//   GET  /api/assistente/estado utilizador, perfil, quota e ordem de
+//                        provedores (autenticado, sem segredos)
 //
 // A lógica pura (intenção + ranking) vive em packages/busca e é partilhada
 // com o frontend; aqui fica só transporte, validação, cache e provedores.
@@ -27,6 +32,7 @@ import {
   resumoLocal,
 } from "../../../packages/busca/src/index.js";
 import { chamarIA, chamarVisao, consultarUpstash, estadoProvedores, interpretarRespostaIA, interpretarRespostaVisao, precosMencionados, resumoIaValido } from "./provedores.js";
+import { contasConfiguradas, tratarAssistenteChat, tratarAssistenteEstado } from "./assistente.js";
 import { lerGestor, resolverProvedores } from "./gestor-provedores.js";
 import {
   chaveNecessidade,
@@ -472,7 +478,13 @@ export function criarHandler(deps = {}) {
             ok: true,
             servico: "catalogo-worker",
             versao: VERSAO,
-            configurado: { ...estadoProvedores(env), needCache: needCacheConfigurado(env) },
+            configurado: {
+              ...estadoProvedores(env),
+              needCache: needCacheConfigurado(env),
+              // Conta da assistente ligada (Supabase URL + service_role
+              // no Worker); booleano apenas, nunca valores.
+              assistenteContas: contasConfiguradas(env),
+            },
             // Gestor de provedores: de onde veio a configuração e a ordem
             // de texto em vigor (só nomes, nunca chaves).
             gestor: {
@@ -483,6 +495,16 @@ export function criarHandler(deps = {}) {
           200,
           cors.cabecalhos,
         );
+      }
+      if (url.pathname === "/api/assistente/chat" || url.pathname === "/api/assistente/estado") {
+        const metodoEsperado = url.pathname === "/api/assistente/chat" ? "POST" : "GET";
+        if (request.method !== metodoEsperado) {
+          return respostaErro(405, "metodo_nao_permitido", "Método não permitido aqui.", cors.cabecalhos);
+        }
+        if (url.pathname === "/api/assistente/chat") {
+          return await tratarAssistenteChat(request, env, depsPedido, cors.cabecalhos);
+        }
+        return await tratarAssistenteEstado(request, env, depsPedido, cors.cabecalhos);
       }
       if (["/api/busca-ia", "/api/vetorial", "/api/foto-busca"].includes(url.pathname)) {
         if (request.method !== "POST") {
