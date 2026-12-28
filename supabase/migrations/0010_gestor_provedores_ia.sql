@@ -1,8 +1,8 @@
 -- 0010: gestor de provedores de IA (nós somos o provedor da app web).
--- NÃO APLICADA (2026-12-28): aguarda aprovação de Samuel, em lote com a
--- 0009. Até lá o Worker usa a configuração por defeito no código
--- (Groq -> Kafox -> OpenRouter, corrida com atraso) e não regista
--- eventos — a app não parte sem esta migração.
+-- APLICADA em 2026-12-28 com aprovação de Samuel, em lote com a 0009.
+-- Verificado: tabelas criadas com RLS, seed de 10 registos, leitura
+-- pública (anon) sem linhas visíveis. O Worker lê a configuração daqui
+-- (fonteConfiguracao=supabase em /api/saude) e regista eventos.
 --
 -- Desenho (aprendido do FreeLLMAPI, sem depender dele — ver
 -- docs/gestor-provedores.md):

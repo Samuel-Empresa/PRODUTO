@@ -89,9 +89,9 @@ Workers AI (este precisa também de `CLOUDFLARE_ACCOUNT_ID` no Worker).
 
 ## Pendente de Samuel
 
-1. **Aprovar as migrações 0009 + 0010 em lote** para serem aplicadas no
-   Supabase. Até lá: registo editável no Payload local, mas o Worker
-   segue com os defeitos do código e sem contabilidade persistente.
+1. ~~Aprovar as migrações 0009 + 0010 em lote~~ — **feito em
+   2026-12-28**: aplicadas e verificadas no Supabase real; Worker
+   deployado a ler a configuração da base e a registar eventos.
 2. **Conta Render** (adiada) para o Payload ficar no ar e gerir isto na
    GUI sem depender do computador local.
 3. Converter as chaves do Worker de texto simples para **Secret**
