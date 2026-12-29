@@ -298,3 +298,17 @@ Nome temporário **PRODUTO**; candidato **Vitralia** por confirmar por Samuel (d
 - **Limpeza**: web inicial só logo + pesquisa, "Ainda sem vídeos.", registar "Grátis. Pendente de aprovação.", rodapés só Privacidade · Termos, novo teste `textos-curtos`; gerente/admin sem explicações de métricas/moderação/planos nem textos de bastidores, "Modo demo — dados fictícios." Legal, preços/condições e segurança mantidos.
 - **Testes**: web 74/74, `astro check` 0 erros, build 16 páginas, suite raiz 169/169, builds gerente/admin OK.
 - **Deploy aprovado por Samuel**: previews redeployados e confirmados 200 sem as frases removidas — produto-preview deployment `62b38e9e`, produto-dono-preview `b9e7c41f`, produto-admin-preview `81c4d57f` (stage deploy/success). Sem gastos, sem lançamento público, ninguém contactado.
+
+## Atualização 2026-12-29 (fotos sem R2/cartão — Supabase Storage)
+- **Bloqueio de Samuel**: Cloudflare R2 pede verificação por conta bancária/cartão; decisão: não pôr cartão. Painel Payload adaptado para guardar fotos no **Supabase Storage** (gratuito, projeto existente).
+- **Adaptador próprio** `apps/cms-payload/src/lib/storage-supabase.ts` sobre `@payloadcms/plugin-cloud-storage` (substitui `@payloadcms/storage-s3`, removido): usa só `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` já pedidos para o sync — **sem variáveis `S3_*` nem chaves novas**. Bucket `produto-fotos` criado no arranque se não existir (leitura pública para o catálogo, escrita/apagar só service_role no servidor, só imagens, máx. 10 MB); URL pública direta (`disablePayloadAccessControl`) para as fotos não dependerem do Render acordado. Sem chaves Supabase: disco local, como na prova.
+- **Migração** `supabase/migrations/0012_storage_fotos.sql` pronta, **NÃO aplicada**: bucket declarativo + política de leitura pública, sem políticas de escrita para anon/authenticated.
+- **`render.yaml`**: removidas `S3_BUCKET/S3_ENDPOINT/S3_REGION/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY`; entra `SUPABASE_STORAGE_BUCKET=produto-fotos` (não secreto, preenchido). Samuel só cola no Render: `DATABASE_URL`, `NEXT_PUBLIC_SERVER_URL`, `SUPABASE_SERVICE_ROLE_KEY` (`PAYLOAD_SECRET` gerado pelo Render; restantes preenchidas).
+- **`/saude`** reflete: `fotosExternas` + `fotosOnde: "supabase-storage"|"disco-local"`.
+- **Docs**: `docs/render-payload.md` sem passo R2 (2c = nada a arranjar) e README do painel atualizados.
+- **Testes**: `test:storage` **8/8** novo (mock: criar bucket, upload, URL pública, apagar, bucket existente/rede em baixo não bloqueiam, erro HTTP devolvido, sem chaves = disco), `test:sync` 12/12, `tsc` limpo, build Payload OK, arranque local com Supabase simulado e `/saude` confirmado, suite raiz **169/169**. Sem deploy, sem gastos, sem segredos no repo. Por provar: upload real contra bucket Supabase (primeiro deploy no Render).
+
+## Atualização 2026-12-29 (vars do Worker sincronizadas no wrangler + push)
+- **Pedido de Samuel**: mensagem da Cloudflare para sincronizar as vars não-secretas do Worker no `wrangler.toml`. Faltavam `SUPABASE_URL` e `UPSTASH_VECTOR_REST_URL` (endereços públicos, não segredos) — acrescentadas; total **15 vars** exatamente como no painel. Nenhum secret no ficheiro; tokens continuam só como Secret no painel.
+- **Testes**: suite raiz **169/169**.
+- **Push** completo para `Samuel-Empresa/PRODUTO` incluindo `render.yaml` novo (fotos Supabase Storage, sem R2) — ver commit no registo de sincronização. Sem deploy novo do Worker: as vars já estavam no painel, o ficheiro só as espelha para deploys futuros não as perderem.

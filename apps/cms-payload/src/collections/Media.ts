@@ -5,8 +5,8 @@ import { fotoDoDono } from '../lib/hooks'
 
 /**
  * Fotos (negócios e produtos). Upload pelo painel, com tamanhos gerados
- * automaticamente. Em produção as fotos vão para storage S3-compatível
- * (Supabase Storage ou Cloudflare R2) — ver README.
+ * automaticamente. Em produção as fotos vão para o Supabase Storage
+ * (bucket produto-fotos) — ver README.
  */
 export const Media: CollectionConfig = {
   slug: 'media',

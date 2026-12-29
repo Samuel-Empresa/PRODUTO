@@ -24,14 +24,16 @@ OPENROUTER_MODEL = "nvidia/nemotron-3.5-lightning:free"
 GROQ_MODEL = "qwen/qwen3.8-27b"
 KAFOX_MODEL = "kafox-free"
 KAFOX_BASE_URL = "https://api.kafox.dev/v1"
+# Endereços públicos (não são segredos; sincronizados do painel Cloudflare
+# em 2026-12-29 a pedido de Samuel). Os tokens continuam só como Secret.
+SUPABASE_URL = "https://sskanfxoxfydddtexaxp.supabase.co"
+UPSTASH_VECTOR_REST_URL = "https://informed-satyr-36527-eu1-vector.upstash.io"
 
 # Segredos (nunca aqui, nunca no git) — definir com:
 #   npx wrangler secret put OPENROUTER_API_KEY
 #   npx wrangler secret put GROQ_API_KEY
 #   npx wrangler secret put KAFOX_API_KEY
-#   npx wrangler secret put UPSTASH_VECTOR_REST_URL
 #   npx wrangler secret put UPSTASH_VECTOR_REST_TOKEN
-#   npx wrangler secret put SUPABASE_URL
 #   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY  # need_cache; nunca no browser
 # Em desenvolvimento local: copiar .dev.vars.example para .dev.vars.
 # Modelos de visão gratuitos (pesquisa por foto), confirmados 2026-12-28:

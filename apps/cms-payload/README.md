@@ -109,9 +109,14 @@ Dono/Admin ──► Painel Payload (/admin, Next.js) ──► BD do Payload
   com as tabelas públicas `public.*`. O adaptador escolhe-se pelo
   `DATABASE_URL` (`file:` → SQLite, `postgres://` → Postgres) em
   `src/payload.config.ts`.
-- Fotos: disco local na prova; com `S3_BUCKET` definido usa
-  `@payloadcms/storage-s3` (Supabase Storage ou Cloudflare R2, ambos
-  S3-compatíveis; código pronto, **não provado** sem bucket real).
+- Fotos: disco local na prova; com `SUPABASE_URL` +
+  `SUPABASE_SERVICE_ROLE_KEY` definidos usa adaptador próprio
+  (`src/lib/storage-supabase.ts`) sobre o **Supabase Storage**, bucket
+  `produto-fotos` (leitura pública, escrita só servidor; criado no arranque
+  se não existir; migração declarativa `supabase/migrations/0012_storage_fotos.sql`,
+  não aplicada). Sem chaves novas e sem R2 (Cloudflare pede cartão).
+  Testado com mock (`npm run test:storage` 8/8), **não provado** contra
+  bucket real.
 
 ## Caminho de produção gratuito (honesto)
 
@@ -127,10 +132,10 @@ Opções reais, por ordem prática:
 1. **Render (free web service)** ou similar: corre o Next, mas o plano
    grátis **adormece** sem uso (primeiro acesso lento) e o disco é
    temporário → BD tem de ser o Postgres do Supabase (schema `payload`) e
-   fotos no Supabase Storage/R2. Serve para começar/piloto.
+   fotos no Supabase Storage. Serve para começar/piloto.
 2. **Vercel (Hobby)**: Next nativo e rápido, mas Hobby é para uso
    pessoal/não-comercial (confirmar termos antes de negócio a sério) e
-   também exige BD/storage externos (Supabase/R2).
+   também exige BD/storage externos (Supabase).
 3. **VPS barato** (quando houver receita): um só sítio para painel+BD,
    sem adormecer; deixa de ser grátis.
 
@@ -140,8 +145,8 @@ acessos dele):
 1. `DATABASE_URL` Postgres do Supabase (pooler) + `PAYLOAD_DB_SCHEMA=payload`;
    correr migrações do Payload uma vez (`npm run payload migrate:create` /
    `migrate`) em vez do push automático de desenvolvimento.
-2. Bucket de fotos (Supabase Storage com credenciais S3, ou R2) →
-   variáveis `S3_*`.
+2. Fotos no Supabase Storage com a mesma `SUPABASE_SERVICE_ROLE_KEY`
+   (bucket `produto-fotos` criado no arranque; sem variáveis novas).
 3. `PAYLOAD_SECRET` forte, `NEXT_PUBLIC_SERVER_URL` do domínio do painel,
    `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` só no servidor do painel.
 4. Criar o admin real e **apagar as contas demo**; ligar adaptador de
@@ -157,7 +162,8 @@ primeiro utilizador nasce admin, e guia passo a passo em
 `docs/render-payload.md`. O painel é ferramenta **interna de Samuel/equipa**
 (gerentes dos negócios só visualizam; vista de leitura é frente separada a
 confirmar — permissões não alteradas). Falta: conta Render + valores
-secretos postos por Samuel nos painéis, bucket/token R2 e primeiro deploy.
+secretos postos por Samuel nos painéis e primeiro deploy (fotos no
+Supabase Storage, sem R2/cartão — 2026-12-29).
 Sem gastos, sem deploy feito, sem segredos reais em ficheiros.
 
 ## Faltas registadas (com plano)

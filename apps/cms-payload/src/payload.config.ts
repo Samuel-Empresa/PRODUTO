@@ -1,7 +1,7 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { s3Storage } from '@payloadcms/storage-s3'
+import { cloudStoragePlugin } from '@payloadcms/plugin-cloud-storage'
 import { pt } from '@payloadcms/translations/languages/pt'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -17,6 +17,7 @@ import { Plans } from './collections/Plans'
 import { Products } from './collections/Products'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
+import { supabaseStorageAdapter } from './lib/storage-supabase'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -40,8 +41,9 @@ const precisaSslSupabase =
  * - Local/prova: SQLite num ficheiro (DATABASE_URL=file:./cms-local.db).
  * - Produção: Postgres do Supabase com schema separado `payload`
  *   (DATABASE_URL=postgres://…), para não misturar com as tabelas públicas.
- * - Fotos: disco local na prova; S3-compatível (Supabase Storage/R2) quando
- *   S3_BUCKET está definido.
+ * - Fotos: disco local na prova; Supabase Storage (bucket produto-fotos,
+ *   leitura pública, escrita só servidor) quando SUPABASE_URL +
+ *   SUPABASE_SERVICE_ROLE_KEY estão definidos. Sem R2/cartão.
  */
 export default buildConfig({
   admin: {
@@ -87,21 +89,22 @@ export default buildConfig({
       })
     : sqliteAdapter({ client: { url: databaseUrl } }),
   sharp,
-  plugins: process.env.S3_BUCKET
-    ? [
-        s3Storage({
-          collections: { media: true },
-          bucket: process.env.S3_BUCKET,
-          config: {
-            endpoint: process.env.S3_ENDPOINT || undefined,
-            region: process.env.S3_REGION || 'auto',
-            credentials: {
-              accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
-              secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+  plugins: (() => {
+    const adapterFotos = supabaseStorageAdapter()
+    return adapterFotos
+      ? [
+          cloudStoragePlugin({
+            collections: {
+              media: {
+                adapter: adapterFotos,
+                // URL pública direta do Supabase Storage: o catálogo
+                // público lê a foto sem passar pelo painel (Render a dormir
+                // não parte as fotos). Escrita continua só no servidor.
+                disablePayloadAccessControl: true,
+              },
             },
-            forcePathStyle: true,
-          },
-        }),
-      ]
-    : [],
+          }),
+        ]
+      : []
+  })(),
 })

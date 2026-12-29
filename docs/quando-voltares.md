@@ -1,43 +1,44 @@
-# Plataforma — resumo para quando voltares (26 dez 2026)
+# Plataforma — resumo atual (28 dez 2026)
 
-Samuel, enquanto estiveste offline continuei dentro da autonomia que deste
-(planos gratuitos, sem gastos, sem lançamento público, sem contactar ninguém).
-Este resumo junta tudo num só sítio, para não teres de ler mensagem a mensagem.
+> Substitui o resumo de 26 dez: o lote pendente já foi aprovado e executado.
+> As mensagens preparadas entre 24–26 dez que diziam "ainda não está no
+> preview / lote pendente" ficaram obsoletas e não devem ser enviadas.
 
-## O que está no ar (pré-visualização, não é lançamento)
-- Plataforma: https://produto-preview.pages.dev/ — 3 negócios de exemplo
-  marcados fictícios, ligados aos dados reais do Supabase, IA real a responder.
+## No ar (pré-visualizações gratuitas, sem domínio próprio nem lançamento)
+- Plataforma: https://produto-preview.pages.dev/ — dados reais do Supabase,
+  ainda 3 negócios de exemplo fictícios; busca texto/voz PT-AO com IA real,
+  PWA/offline, assistente com validação anti-invenção, horário com selo
+  aberto/fechado (hora de Luanda), stock/esgotado, entrega/garantia/promoção,
+  partilha, telefone/Ligar, município/endereço/localização, termos/livro de
+  reclamações e condições do produto.
 - Admin: https://produto-admin-preview.pages.dev/
-- Área do dono: https://produto-dono-preview.pages.dev/
-São endereços gratuitos `pages.dev` da Cloudflare, sem domínio próprio.
+- Área do gerente (só leitura, botão "Pedir alteração"):
+  https://produto-dono-preview.pages.dev/
+- UI/UX refeito igual às capturas de Samuel e aprovado; tela inicial
+  minimalista (só logo + pesquisa) no ar e aprovada em 28 dez.
 
-## O que ficou pronto localmente desde 22 dez (testado, ainda não no preview)
-Auditoria completa aos campos do negócio e do produto, um a um — fechada.
-Corrigi todos os casos em que o dono preenchia algo e o cliente nunca via:
-1. Botão Partilhar na página do negócio (sem telefone/NIF).
-2. Horário legível + selo “Aberto agora / Fechado”, hora de Luanda.
-3. Entrega, garantia e promoção (com prazo) na página pública.
-4. Stock: selo “Em stock / Esgotado”; esgotado não ganha o “mais barato”.
-5. Município guardado no registo; busca por zona funciona com negócios reais.
-6. Telefone alternativo com botão “Ligar” quando não há WhatsApp.
-7. Endereço/rua indicado pelo dono, usado na localização.
-8. Localização no mapa pelo dono (cola o link do Google Maps).
-9. Termos, livro de reclamações e condições de cada produto.
-NIF e alvará continuam privados, como deve ser.
-Testes: suite 118/118, web 52/52, builds limpos. Registo em `PROGRESSO.md`.
+## Executado em 28 dez (lote aprovado por Samuel)
+- Migrações 0005–0008 aplicadas (métricas, município, endereço,
+  planos/subscrições/pagamentos/e-mails/roles); 14 tabelas, RLS em todas.
+- Três previews redeployados; push GitHub até ao commit `b501464`.
+- Bases exigidas integradas e testadas localmente: Payload em português como
+  GUI interna (gerentes não editam) e arquitetura adaptada do Open SaaS;
+  suite 140/140. Payload preparado para Render gratuito
+  (`docs/render-payload.md`), ainda sem deploy — Samuel adiou criar a conta.
 
-## O lote pendente (uma só aprovação tua faz tudo)
-Por esta ordem, para nada partir:
-1. Aplicar migrações 0005 (métricas do dono), 0006 (município), 0007 (endereço).
-2. Redeploy das pré-visualizações (plataforma, admin, área do dono).
-3. Push para o GitHub (`Samuel-Empresa/PRODUTO`).
-Depois disso provo ao vivo: busca por zona, selos de stock/horário e métricas.
+## Feito em 28 dez (pedido de Samuel)
+- 31 botões/abas funcionais, vidro/transparência (liquid glass) e vídeo de
+  fundo atrás das superfícies, sem danificar a UI/UX aprovada — no ar
+  (deployment `74978944`, commit `920a22e`, web 67/67, suite 144/144);
+  câmara com foto-busca real por IA de visão gratuita provada ao vivo.
+  Migração `0009_foto_video_url.sql` pronta mas não aplicada, aguarda
+  aprovação dele.
 
-## Decisões e passos que são teus (sem pressa, um de cada vez)
-- Aprovar o lote acima (ou dizer para continuar outra parte).
-- Converter as variáveis do Worker de texto simples para o tipo Secret
-  (guia em `docs/guia-secrets-cloudflare.md`); regenerar a secret do Supabase
-  que foi colada no chat — nunca foi usada nem guardada.
-- Criar o utilizador admin/dono para login real.
-- Nome final e domínio (Vitralia é só candidato; PRODUTO continua temporário).
-- Tornar o repositório GitHub privado (hoje está público).
+## Pendentes de Samuel (um de cada vez, sem empilhar)
+- Conta Render com GitHub para o Payload; permissão Workflows (write) no
+  GitHub para o CI; converter chaves do Worker para Secret
+  (`docs/guia-secrets-cloudflare.md`); regenerar a secret do Supabase colada
+  no chat (nunca usada nem guardada); utilizador Auth admin; nome final/
+  domínio; preços dos planos e Multicaixa/IBAN; provedor de e-mail; número
+  WhatsApp de apoio da equipa; apertar RLS do gerente para só-leitura também
+  por API direta; testar o assistente com garak antes do lançamento.

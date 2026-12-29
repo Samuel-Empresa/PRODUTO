@@ -15,7 +15,10 @@ O que fica onde:
   Painel pouco usado reforça a escolha: o sono do gratuito é aceitável.
 - **Base de dados do painel**: Postgres do Supabase que já temos, schema
   separado `payload` (não mistura com as tabelas públicas).
-- **Fotos**: Cloudflare R2 (10 GB gratuitos/mês).
+- **Fotos**: Supabase Storage, bucket `produto-fotos` (gratuito, projeto que
+  já temos; leitura pública, escrita só pelo servidor do painel). O
+  Cloudflare R2 ficou fora: pede verificação por cartão/conta bancária e
+  não pomos cartão (2026-12-29).
 - Configuração do serviço: `render.yaml` na raiz do repositório.
   **Pré-requisito: esse ficheiro tem de estar no GitHub** (push) antes do
   passo 3. Se ainda não estiver, diz-me e tratamos disso primeiro.
@@ -69,29 +72,18 @@ Guarda cada valor no teu gestor de senhas. Vais colá-los no passo 3.
 3. Importante: a secret que uma vez foi colada no chat **não se usa**.
    Se ainda não a regeneraste, regenera primeiro e usa a nova aqui.
 
-### 2c. Fotos no R2 — `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`
+### 2c. Fotos — nada a arranjar (Supabase Storage)
 
-1. Painel da Cloudflare → **R2 Object Storage**.
-   - Se pedir para ativar o R2 com método de pagamento, **para e diz-me**
-     antes de pôr cartão. (Alternativa: Supabase Storage; decidimos juntos.)
-2. **Create bucket** → nome `produto-fotos` → criar. Esse nome é o
-   `S3_BUCKET`.
-3. No R2, procura **Manage R2 API Tokens** → **Create API token**
-   (confirma os nomes no teu ecrã):
-   - Permissão: **Object Read & Write**.
-   - Âmbito: só o bucket `produto-fotos`, se der para escolher.
-4. No fim ele mostra **Access Key ID** (= `S3_ACCESS_KEY_ID`) e
-   **Secret Access Key** (= `S3_SECRET_ACCESS_KEY`). A secret só aparece
-   uma vez — guarda-a logo no gestor de senhas.
-5. `S3_ENDPOINT` é `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, onde
-   `<ACCOUNT_ID>` é o ID da tua conta Cloudflare (aparece no painel do R2 /
-   na página do token — confirma no ecrã). `S3_REGION` já vai preenchido
-   como `auto` no Blueprint, não precisas de o arranjar.
+As fotos vão para o **Supabase Storage**, bucket `produto-fotos`, com a
+mesma chave do passo 2b — **não há chaves novas nem cartão**. O painel cria
+o bucket sozinho no primeiro arranque (leitura pública para o catálogo,
+escrita só pelo servidor). Se quiseres confirmar depois: Supabase →
+**Storage** → deve aparecer o bucket `produto-fotos`.
 
 ### 2d. Os que não precisas de arranjar
 
 - `PAYLOAD_SECRET`: o Render gera sozinho (está no `render.yaml`).
-- `SUPABASE_URL`, `PAYLOAD_DB_SCHEMA`, `S3_REGION`, `NODE_VERSION`: já vão
+- `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET=produto-fotos`, `PAYLOAD_DB_SCHEMA`, `NODE_VERSION`: já vão
   preenchidos no Blueprint.
 - `NEXT_PUBLIC_SERVER_URL`: no passo 3 escreve
   `https://produto-painel.onrender.com`. Se o Render der outro nome ao
@@ -105,8 +97,8 @@ Guarda cada valor no teu gestor de senhas. Vais colá-los no passo 3.
    `produto-painel`, plano **Free**, região **Frankfurt**.
    - Se mostrar plano pago ou mais serviços, **para** e diz-me.
 3. Ele pede os valores marcados `sync: false`. Cola, um a um:
-   `DATABASE_URL`, `NEXT_PUBLIC_SERVER_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
-   `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+   `DATABASE_URL`, `NEXT_PUBLIC_SERVER_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+   (Só estes três — as fotos usam a mesma chave do Supabase.)
 4. Confirma/cria (**Apply**/**Create** — confirma o botão no teu ecrã).
    O primeiro deploy começa: instalar, compilar, correr as migrações
    (criam as tabelas do painel no schema `payload` do Supabase) e arrancar.
@@ -123,7 +115,7 @@ Guarda cada valor no teu gestor de senhas. Vais colá-los no passo 3.
      (ele faz redeploy). Só depois continua.
 2. Abre `<endereço>/saude`. Deve responder um JSON com `"ok": true`,
    `"baseDeDados": "postgres"`, `"fotosExternas": true`,
-   `"syncSupabase": true`. Se algum estiver `false`/sqlite, diz-me qual.
+   `"fotosOnde": "supabase-storage"`, `"syncSupabase": true`. Se algum estiver `false`/sqlite, diz-me qual.
 3. Abre `<endereço>/admin`. Numa instalação nova ele pede para **criar o
    primeiro utilizador**: o teu nome, o teu e-mail e uma senha forte nova
    (guardada no gestor de senhas). Esse primeiro utilizador nasce
@@ -141,8 +133,8 @@ Guarda cada valor no teu gestor de senhas. Vais colá-los no passo 3.
 
 - **Adormece** após ~15 minutos sem uso; o primeiro acesso a seguir pode
   demorar **~1 minuto** a acordar. Só afeta o painel, não o site público.
-- **512 MB de RAM** e disco **temporário**: por isso a base de dados está no
-  Supabase e as fotos no R2 — nada importante vive no disco do Render.
+- **512 MB de RAM** e disco **temporário**: por isso a base de dados e as fotos estão
+  no Supabase — nada importante vive no disco do Render.
 - Sem deploy automático: cada publicação é manual (passo seguinte), para
   nada ir ao ar sem tu saberes.
 - Quando houver donos reais/receita, muda-se para um VPS pequeno sempre
@@ -176,8 +168,8 @@ Guarda cada valor no teu gestor de senhas. Vais colá-los no passo 3.
 |---|---|---|
 | Build falha com falta de memória | Compilação pesada para o gratuito | Diz-me; reduzimos o consumo do build |
 | Logs: erro de ligação à base de dados | `DATABASE_URL` errada (pooler/senha) | Confirmar Session pooler 5432 e senha; corrigir em Environment |
-| `/saude` com `fotosExternas: false` | Falta variável `S3_*` | Preencher em Environment e redeploy |
-| Upload de foto falha | Token R2 sem permissão/bucket errado | Confirmar Object Read & Write no bucket certo |
+| `/saude` com `fotosExternas: false` | Falta `SUPABASE_URL` ou `SUPABASE_SERVICE_ROLE_KEY` | Preencher em Environment e redeploy |
+| Upload de foto falha | Bucket `produto-fotos` em falta ou chave errada | Ver Logs do arranque (`[fotos] …`); confirmar Storage no Supabase e a chave em Environment |
 | Login no /admin recusa/volta atrás | `NEXT_PUBLIC_SERVER_URL` ≠ endereço real | Corrigir a variável (passo 4.1) |
 | Primeiro acesso muito lento | Serviço a acordar do sono | Normal no gratuito (~1 min) |
 | Serviço não arranca após deploy | Migração falhou | Ver Logs; não apagar nada; dizer-me o erro |
